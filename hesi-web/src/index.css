@@ -1,0 +1,30 @@
+@import "tailwindcss";
+
+:root {
+  --hesi-bg: #F4F6FA;
+  --hesi-card: #FFFFFF;
+  --hesi-blue: #2B62F6;
+  --hesi-dark: #2E3750;
+  --hesi-text: #1F2430;
+  --hesi-subtext: #6B7280;
+  --hesi-border: #EEF1F6;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

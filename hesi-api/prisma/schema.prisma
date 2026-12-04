@@ -1,0 +1,322 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  EMPLOYEE
+  MANAGER
+  FINANCE
+}
+
+enum TemplateType {
+  TRAVEL_EXPENSE
+  TRAVEL_REQUEST
+  PERSONAL_LOAN
+  DAILY_EXPENSE
+  PETTY_CASH
+  TEAM_BUILDING_EXPENSE
+  TEAM_BUILDING_REQUEST
+}
+
+enum ExpenseCategory {
+  PERSONAL
+  DEPARTMENT
+}
+
+enum DocumentStatus {
+  DRAFT
+  PENDING_APPROVAL
+  PENDING_PAYMENT
+  COMPLETED
+  REJECTED
+}
+
+enum ApprovalAction {
+  SUBMIT
+  APPROVE
+  REJECT
+  PAY
+}
+
+enum InvoiceType {
+  E_VAT_NORMAL
+  E_VAT_SPECIAL
+  TRAIN_TICKET
+  RIDE_ITINERARY
+}
+
+enum InvoiceStatus {
+  UNUSED
+  IN_USE
+  REIMBURSED
+}
+
+enum BudgetScope {
+  DEPARTMENT
+  PERSONAL
+}
+
+enum TravelOrderType {
+  FLIGHT
+  HOTEL
+  TRAIN
+  CONSULTATION
+}
+
+model User {
+  id            String   @id @default(cuid())
+  username      String   @unique
+  passwordHash  String   @map("password_hash")
+  name          String
+  department    String
+  title         String
+  role          UserRole @default(EMPLOYEE)
+  phone         String?
+  email         String?
+  avatar        String?
+  walletBalance Decimal  @default(0) @map("wallet_balance") @db.Decimal(14, 2)
+  bankCardJson  Json?    @map("bank_card_json")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  appliedDocuments  Document[]    @relation("ApplicantDocuments")
+  pendingDocuments  Document[]    @relation("ApproverDocuments")
+  approvalLogs      ApprovalLog[]
+  invoices          Invoice[]
+  quickNotes        QuickNote[]
+  travelOrders      TravelOrder[]
+  userConfig        UserConfig?
+  aiConversations   AiConversation[]
+
+  @@map("users")
+}
+
+model Document {
+  id                String          @id @default(cuid())
+  docNo             String          @unique @map("doc_no")
+  templateType      TemplateType    @map("template_type")
+  category          ExpenseCategory
+  title             String
+  amount            Decimal         @db.Decimal(14, 2)
+  status            DocumentStatus  @default(PENDING_APPROVAL)
+  applicantId       String          @map("applicant_id")
+  currentApproverId String?         @map("current_approver_id")
+  ccUserIds         Json            @default("[]") @map("cc_user_ids")
+  formData          Json            @default("{}") @map("form_data")
+  isPrinted         Boolean         @default(false) @map("is_printed")
+  deletedAt         DateTime?       @map("deleted_at")
+  createdAt         DateTime        @default(now()) @map("created_at")
+  updatedAt         DateTime        @updatedAt @map("updated_at")
+
+  applicant       User          @relation("ApplicantDocuments", fields: [applicantId], references: [id])
+  currentApprover User?         @relation("ApproverDocuments", fields: [currentApproverId], references: [id])
+  approvalLogs    ApprovalLog[]
+  invoices        Invoice[]
+
+  @@index([applicantId, status, deletedAt])
+  @@index([currentApproverId, status, deletedAt])
+  @@index([createdAt])
+  @@map("documents")
+}
+
+model ApprovalLog {
+  id         String         @id @default(cuid())
+  documentId String         @map("document_id")
+  approverId String         @map("approver_id")
+  action     ApprovalAction
+  comment    String?
+  createdAt  DateTime       @default(now()) @map("created_at")
+
+  document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  approver User     @relation(fields: [approverId], references: [id])
+
+  @@index([documentId, createdAt])
+  @@map("approval_logs")
+}
+
+model Invoice {
+  id          String        @id @default(cuid())
+  userId      String        @map("user_id")
+  invoiceNo   String        @unique @map("invoice_no")
+  invoiceCode String?       @map("invoice_code")
+  invoiceType InvoiceType   @map("invoice_type")
+  sellerName  String        @map("seller_name")
+  sellerTaxNo String?       @map("seller_tax_no")
+  amount      Decimal       @db.Decimal(14, 2)
+  invoiceDate DateTime      @map("invoice_date")
+  status      InvoiceStatus @default(UNUSED)
+  documentId  String?       @map("document_id")
+  createdAt   DateTime      @default(now()) @map("created_at")
+
+  user     User      @relation(fields: [userId], references: [id])
+  document Document? @relation(fields: [documentId], references: [id], onDelete: SetNull)
+
+  @@index([userId, status])
+  @@map("invoices")
+}
+
+model QuickNote {
+  id             String   @id @default(cuid())
+  userId         String   @map("user_id")
+  expenseType    String   @map("expense_type")
+  amount         Decimal  @db.Decimal(14, 2)
+  occurredAt     DateTime @map("occurred_at")
+  remark         String?
+  convertedDocId String?  @map("converted_doc_id")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId, createdAt])
+  @@map("quick_notes")
+}
+
+model Budget {
+  id           String      @id @default(cuid())
+  scopeType    BudgetScope @map("scope_type")
+  scopeName    String      @map("scope_name")
+  period       String
+  totalAmount  Decimal     @map("total_amount") @db.Decimal(14, 2)
+  usedAmount   Decimal     @default(0) @map("used_amount") @db.Decimal(14, 2)
+  frozenAmount Decimal     @default(0) @map("frozen_amount") @db.Decimal(14, 2)
+  createdAt    DateTime    @default(now()) @map("created_at")
+  updatedAt    DateTime    @updatedAt @map("updated_at")
+
+  @@unique([scopeType, scopeName, period])
+  @@map("budgets")
+}
+
+model TravelOrder {
+  id         String          @id @default(cuid())
+  userId     String          @map("user_id")
+  orderType  TravelOrderType @map("order_type")
+  title      String
+  amount     Decimal         @db.Decimal(14, 2)
+  status     String
+  detailJson Json            @default("{}") @map("detail_json")
+  createdAt  DateTime        @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId, createdAt])
+  @@map("travel_orders")
+}
+
+model UserConfig {
+  id               String   @id @default(cuid())
+  userId           String   @unique @map("user_id")
+  shortcutsJson    Json     @default("[]") @map("shortcuts_json")
+  invoiceTitleJson Json     @default("{}") @map("invoice_title_json")
+  yishangCardJson  Json     @default("{}") @map("yishang_card_json")
+  delegationJson   Json     @default("{}") @map("delegation_json")
+  repaymentsJson   Json     @default("[]") @map("repayments_json")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_configs")
+}
+
+model AiFaq {
+  id        String   @id @default(cuid())
+  question  String
+  answer    String   @db.Text
+  systemTag String   @default("通用") @map("system_tag")
+  keywords  String   @default("")
+  priority  Int      @default(100)
+  isActive  Boolean  @default(true) @map("is_active")
+  createdBy String   @default("system") @map("created_by")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([isActive, systemTag])
+  @@map("ai_faqs")
+}
+
+model AiKnowledgeDoc {
+  id           String   @id @default(cuid())
+  docTitle     String   @map("doc_title")
+  sectionTitle String   @map("section_title")
+  content      String   @db.Text
+  systemTag    String   @default("通用") @map("system_tag")
+  sourceUrl    String?  @map("source_url")
+  keywords     String   @default("")
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  @@index([isActive, systemTag])
+  @@map("ai_knowledge_docs")
+}
+
+model TravelStandard {
+  id            String   @id @default(cuid())
+  rankCode      String   @map("rank_code")
+  rankLabel     String   @map("rank_label")
+  cityTier      String   @map("city_tier")
+  trainSeat     String   @map("train_seat")
+  flightClass   String   @map("flight_class")
+  hotelLimit    Decimal  @map("hotel_limit") @db.Decimal(10, 2)
+  mealAllowance Decimal  @map("meal_allowance") @db.Decimal(10, 2)
+  remark        String?
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  @@unique([rankCode, cityTier])
+  @@map("travel_standards")
+}
+
+model CorpHotel {
+  id                String   @id @default(cuid())
+  city              String
+  area              String
+  hotelName         String   @map("hotel_name")
+  roomType          String   @map("room_type")
+  corpPrice         Decimal  @map("corp_price") @db.Decimal(10, 2)
+  breakfastIncluded Boolean  @default(true) @map("breakfast_included")
+  distanceNote      String   @map("distance_note")
+  bookingChannel    String   @map("booking_channel")
+  remark            String?
+  isActive          Boolean  @default(true) @map("is_active")
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  @@index([city, isActive])
+  @@map("corp_hotels")
+}
+
+model AiConversation {
+  id        String      @id @default(cuid())
+  userId    String      @map("user_id")
+  title     String      @default("新对话")
+  createdAt DateTime    @default(now()) @map("created_at")
+  updatedAt DateTime    @updatedAt @map("updated_at")
+
+  user     User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages AiMessage[]
+
+  @@index([userId, updatedAt])
+  @@map("ai_conversations")
+}
+
+model AiMessage {
+  id             String   @id @default(cuid())
+  conversationId String   @map("conversation_id")
+  role           String
+  content        String   @db.Text
+  imagesJson     Json     @default("[]") @map("images_json")
+  cardsJson      Json     @default("[]") @map("cards_json")
+  citationsJson  Json     @default("[]") @map("citations_json")
+  traceMetaJson  Json     @default("{}") @map("trace_meta_json")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  conversation AiConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
+  @@map("ai_messages")
+}
