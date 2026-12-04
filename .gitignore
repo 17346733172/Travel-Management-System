@@ -1,2 +1,17 @@
 # Local environment files can contain credentials.
 .env
+**/.env
+.env.local
+.env.*.local
+
+# Dependencies & build artifacts
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Python caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/

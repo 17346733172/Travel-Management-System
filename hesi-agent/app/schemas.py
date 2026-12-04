@@ -38,17 +38,21 @@ class VisionExtractResult(BaseModel):
     vision_available: bool = True
 
 
+IntentType = Literal["policy_qa", "trip_plan", "prefill_form", "finance_query", "chitchat"]
+TripNeedType = Literal["weather", "standard", "hotel", "train", "transit"]
+
+
 class RouteDecision(BaseModel):
-    intents: list[Literal["policy_qa", "trip_plan", "prefill_form", "finance_query"]] = Field(
-        default_factory=lambda: ["policy_qa"]
-    )
+    intents: list[IntentType] = Field(default_factory=lambda: ["policy_qa"])
+    trip_needs: list[TripNeedType] = Field(default_factory=list)
     rewritten_query: str = ""
     system_tag: Optional[str] = None
-    from_city: str = "上海"
+    from_city: str = ""
     dest_city: str = ""
     dest_address: str = ""
     start_date: str = ""
     end_date: str = ""
+    is_round_trip: Optional[bool] = None
     reason: str = ""
     amount: str = ""
     template_type: str = "TRAVEL_REQUEST"
@@ -65,6 +69,6 @@ class CitationItem(BaseModel):
 
 
 class CardItem(BaseModel):
-    card_type: Literal["trip_plan", "prefill_document", "finance_summary"]
+    card_type: Literal["trip_plan", "weather", "prefill_document", "finance_summary"]
     title: str
     data: dict[str, Any]

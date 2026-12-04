@@ -66,6 +66,7 @@ async def rag_qa_node(state: dict[str, Any]) -> dict[str, Any]:
                 source="L2_FAQ",
                 title=item["title"],
                 system_tag=item.get("systemTag", "通用"),
+                source_url=item.get("sourceUrl"),
                 score=float(item.get("score", 0)),
             )
         )

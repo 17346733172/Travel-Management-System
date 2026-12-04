@@ -240,17 +240,66 @@ export interface AiPrefillPayload {
   label: string;
   title: string;
   amount: string;
+  amountBreakdown?: string;
   city: string;
   startDate: string;
   endDate: string;
   reason: string;
 }
 
+export interface AiTrainQueryResult {
+  status: string;
+  source?: string;
+  from_city?: string;
+  to_city?: string;
+  travel_date?: string;
+  total_count?: number;
+  reason?: string;
+  fallback_hint?: string;
+  policy_hint?: string;
+  items?: Array<{
+    train_no: string;
+    from_station: string;
+    to_station: string;
+    depart_time: string;
+    arrive_time: string;
+    duration: string;
+    second_class: string;
+    first_class: string;
+    second_price?: string;
+    first_price?: string;
+  }>;
+}
+
+export interface AiWeatherData {
+  status: string;
+  source?: string;
+  city?: string;
+  reason?: string;
+  fallback_hint?: string;
+  casts?: Array<{
+    date: string;
+    dayweather: string;
+    nightweather: string;
+    daytemp: string;
+    nighttemp: string;
+    rain_prob?: number;
+  }>;
+}
+
+export interface AiWeatherCardData {
+  city: string;
+  start_date?: string;
+  end_date?: string;
+  weather: AiWeatherData;
+}
+
 export interface AiTripPlanData {
-  from_city: string;
+  included_sections?: string[];
+  from_city?: string;
   dest_city: string;
-  start_date: string;
-  end_date: string;
+  start_date?: string;
+  end_date?: string;
   standard?: {
     rankLabel: string;
     cityTier: string;
@@ -259,7 +308,7 @@ export interface AiTripPlanData {
     hotelLimit: string;
     mealAllowance: string;
   } | null;
-  hotels: Array<{
+  hotels?: Array<{
     id: string;
     hotelName: string;
     area: string;
@@ -268,42 +317,10 @@ export interface AiTripPlanData {
     breakfastIncluded: boolean;
     distanceNote: string;
     bookingChannel: string;
-  }>;
-  weather?: {
-    status: string;
-    source?: string;
-    reason?: string;
-    fallback_hint?: string;
-    casts?: Array<{
-      date: string;
-      dayweather: string;
-      nightweather: string;
-      daytemp: string;
-      nighttemp: string;
-      rain_prob?: number;
-    }>;
-  };
-  train?: {
-    status: string;
-    source?: string;
-    travel_date?: string;
-    total_count?: number;
-    reason?: string;
-    fallback_hint?: string;
-    policy_hint?: string;
-    items?: Array<{
-      train_no: string;
-      from_station: string;
-      to_station: string;
-      depart_time: string;
-      arrive_time: string;
-      duration: string;
-      second_class: string;
-      first_class: string;
-      second_price?: string;
-      first_price?: string;
-    }>;
-  };
+  }> | null;
+  weather?: AiWeatherData | null;
+  train?: AiTrainQueryResult | null;
+  return_train?: AiTrainQueryResult | null;
   local_transit?: {
     status: string;
     source?: string;
@@ -313,7 +330,7 @@ export interface AiTripPlanData {
     duration_min?: number;
     taxi_cost?: string;
     reason?: string;
-  };
+  } | null;
 }
 
 export interface AiFinanceSummaryData {
@@ -350,6 +367,7 @@ export interface AiFinanceSummaryData {
 
 export type AiCardItem =
   | { card_type: 'trip_plan'; title: string; data: AiTripPlanData }
+  | { card_type: 'weather'; title: string; data: AiWeatherCardData }
   | { card_type: 'prefill_document'; title: string; data: AiPrefillPayload }
   | { card_type: 'finance_summary'; title: string; data: AiFinanceSummaryData };
 

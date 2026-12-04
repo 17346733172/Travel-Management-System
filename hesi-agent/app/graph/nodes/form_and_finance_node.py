@@ -33,6 +33,13 @@ async def form_and_finance_node(state: dict[str, Any]) -> dict[str, Any]:
         today_str = (user_ctx.current_time or datetime.now().strftime("%Y-%m-%d"))[:10]
         start_date = route.start_date or today_str
         end_date = route.end_date or start_date
+        try:
+            s_dt = datetime.strptime(start_date[:10], "%Y-%m-%d").date()
+            e_dt = datetime.strptime(end_date[:10], "%Y-%m-%d").date()
+            if e_dt < s_dt:
+                end_date = start_date
+        except ValueError:
+            pass
         city = route.dest_city or ""
         reason = route.reason or state.get("raw_message", "").strip()
         title_parts = [user_ctx.name or "员工", label]

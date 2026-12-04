@@ -2,8 +2,8 @@
 
 import asyncio
 import json
-from datetime import datetime, timedelta
-from typing import Any
+from datetime import date, datetime, timedelta
+from typing import Any, Optional
 import httpx
 from mcp_12306.services.ticket_service import (
     query_ticket_price_validated,
@@ -38,6 +38,51 @@ WMO_CODE_MAP = {
     96: "雷雨伴冰雹",
     99: "强雷雨",
 }
+
+# 基于高德地理编码 API 官方返回 level 枚举的高精度级别集合
+HIGH_PRECISION_GEO_LEVELS = {
+    "门址",
+    "门牌号",
+    "兴趣点",
+    "热点商圈",
+    "住宅区",
+    "道路交叉路口",
+    "道路",
+    "村庄",
+    "公交地铁站点",
+}
+
+
+def _parse_iso_date(date_str: str) -> Optional[date]:
+    """安全解析 YYYY-MM-DD 格式日期，非法返回 None。"""
+    cleaned = (date_str or "").strip()[:10]
+    if not cleaned:
+        return None
+    try:
+        return datetime.strptime(cleaned, "%Y-%m-%d").date()
+    except ValueError:
+        return None
+
+
+def _resolve_today(today_str: str = "") -> date:
+    """统一时间基准，优先采用上下文传入日期，否则取本地当前日期。"""
+    return _parse_iso_date(today_str) or datetime.now().date()
+
+
+def evaluate_date_window(
+    target_date: str, max_ahead_days: int, today: Optional[date] = None
+) -> tuple[str, Optional[date], Optional[int]]:
+    """统一评估目标日期相对当前基准日的时间窗口状态。"""
+    parsed = _parse_iso_date(target_date)
+    if parsed is None:
+        return ("unspecified", None, None)
+    base = today or datetime.now().date()
+    diff = (parsed - base).days
+    if diff < 0:
+        return ("past_date", parsed, diff)
+    if diff > max_ahead_days:
+        return ("out_of_range", parsed, diff)
+    return ("in_window", parsed, diff)
 
 
 async def _ensure_12306_stations() -> None:
@@ -104,12 +149,13 @@ async def _query_open_meteo_weather(
                 )
 
             if not casts and times:
-                # 若日期超范围先判断
-                if start_date and start_date > times[-1]:
+                if start_date:
                     return {
                         "status": "out_of_range",
+                        "city": clean_city,
                         "reason": f"出行日期 {start_date} 超出未来 16 天气象预报窗口（最远至 {times[-1]}）",
                         "fallback_hint": "建议临近出发前 1 周再核查实时天气。",
+                        "casts": [],
                     }
                 for i in range(min(4, len(times))):
                     code = codes[i] if i < len(codes) else 0
@@ -140,7 +186,7 @@ async def _query_open_meteo_weather(
 
 
 async def query_amap_geo_and_weather(
-    city: str, start_date: str = "", end_date: str = ""
+    city: str, start_date: str = "", end_date: str = "", today_str: str = ""
 ) -> dict[str, Any]:
     """优先使用高德未来4日官方预报，超出4天窗口自动切换 Open-Meteo 16天实况预报。"""
     settings = get_settings()
@@ -148,16 +194,38 @@ async def query_amap_geo_and_weather(
     if not clean_city:
         return {"status": "unavailable", "reason": "未指定目标城市"}
 
-    # 判断目标日期距今是否超过高德 4 天窗口
+    today_date = _resolve_today(today_str)
+    parsed_start = _parse_iso_date(start_date)
+    parsed_end = _parse_iso_date(end_date)
+
+    # 统一时间窗口门控：过去日期或超出 16 天预报上限直接返回明确状态，不回退无关天气
     need_long_window = False
-    if start_date:
-        try:
-            dt = datetime.strptime(start_date, "%Y-%m-%d").date()
-            diff_days = (dt - datetime.now().date()).days
-            if diff_days > 3:
-                need_long_window = True
-        except ValueError:
-            pass
+    if parsed_start is not None:
+        eff_end = parsed_end or parsed_start
+        if eff_end < today_date:
+            date_label = (
+                f"{start_date} ~ {end_date}"
+                if end_date and end_date != start_date
+                else start_date
+            )
+            return {
+                "status": "past_date",
+                "city": clean_city,
+                "reason": f"行程日期（{date_label}）早于当前日期（{today_date.isoformat()}），无实时天气预报",
+                "fallback_hint": "请确认出行日期后再查询实时天气。",
+                "casts": [],
+            }
+        diff_days = (parsed_start - today_date).days
+        if diff_days > 15:
+            return {
+                "status": "out_of_range",
+                "city": clean_city,
+                "reason": f"出行日期 {start_date} 超出未来 16 天气象预报窗口",
+                "fallback_hint": "建议临近出发前 1 周再核查实时天气。",
+                "casts": [],
+            }
+        if diff_days > 3:
+            need_long_window = True
 
     if settings.amap_api_key.strip() and not need_long_window:
         try:
@@ -194,24 +262,98 @@ async def query_amap_geo_and_weather(
                             if (not start_date or c.get("date", "") >= start_date)
                             and (not end_date or c.get("date", "") <= end_date)
                         ]
-                        return {
-                            "status": "ok",
-                            "source": "高德气象实况预报",
-                            "city": clean_city,
-                            "adcode": adcode,
-                            "location": location,
-                            "casts": (filtered or forecasts)[:4],
-                        }
+                        has_date_filter = bool(start_date or end_date)
+                        selected_casts = filtered if has_date_filter else forecasts
+                        if selected_casts:
+                            return {
+                                "status": "ok",
+                                "source": "高德气象实况预报",
+                                "city": clean_city,
+                                "adcode": adcode,
+                                "location": location,
+                                "casts": selected_casts[:4],
+                            }
         except Exception:
             pass
 
     return await _query_open_meteo_weather(clean_city, start_date, end_date)
 
 
+async def _resolve_amap_location(
+    client: httpx.AsyncClient,
+    api_key: str,
+    clean_city: str,
+    query: str,
+    prefer_poi: bool = False,
+) -> Optional[dict[str, str]]:
+    """并行调用高德地理编码与 POI 搜索，按结构化精度等级择优选取坐标。"""
+    geo_task = client.get(
+        "https://restapi.amap.com/v3/geocode/geo",
+        params={"address": query, "city": clean_city, "key": api_key},
+    )
+    poi_task = client.get(
+        "https://restapi.amap.com/v3/place/text",
+        params={
+            "keywords": query,
+            "city": clean_city,
+            "citylimit": "true",
+            "key": api_key,
+        },
+    )
+    geo_res, poi_res = await asyncio.gather(geo_task, poi_task, return_exceptions=True)
+
+    geo_best: Optional[dict[str, str]] = None
+    if not isinstance(geo_res, Exception):
+        try:
+            geo_json = geo_res.json()
+            geocodes = geo_json.get("geocodes") or []
+            if geo_json.get("status") == "1" and geocodes:
+                g0 = geocodes[0]
+                loc = g0.get("location") or ""
+                if loc:
+                    prov = g0.get("province") or ""
+                    fmt = g0.get("formatted_address") or query
+                    if prov and fmt.startswith(prov):
+                        fmt = fmt[len(prov) :] or fmt
+                    geo_best = {
+                        "name": fmt,
+                        "location": loc,
+                        "level": g0.get("level") or "",
+                    }
+        except Exception:
+            geo_best = None
+
+    poi_best: Optional[dict[str, str]] = None
+    if not isinstance(poi_res, Exception):
+        try:
+            poi_json = poi_res.json()
+            pois = poi_json.get("pois") or []
+            if poi_json.get("status") == "1" and pois:
+                p0 = pois[0]
+                loc = p0.get("location") or ""
+                if loc:
+                    poi_best = {
+                        "name": p0.get("name") or query,
+                        "location": loc,
+                        "level": "POI",
+                    }
+        except Exception:
+            poi_best = None
+
+    if prefer_poi:
+        return poi_best or geo_best
+
+    if geo_best and geo_best.get("level") in HIGH_PRECISION_GEO_LEVELS:
+        return geo_best
+    if poi_best:
+        return poi_best
+    return geo_best
+
+
 async def query_amap_local_transit(
     city: str, origin_name: str, dest_name: str
 ) -> dict[str, Any]:
-    """调用高德 POI 搜索 + 驾车路径规划，获取真实接驳里程、预计耗时与预估打车费。"""
+    """调用高德双路定位 + 驾车路径规划，获取真实接驳里程、预计耗时与预估打车费。"""
     settings = get_settings()
     clean_city = city.strip().rstrip("市")
     if not settings.amap_api_key.strip():
@@ -221,38 +363,23 @@ async def query_amap_local_transit(
 
     try:
         async with httpx.AsyncClient(timeout=7.0, trust_env=False) as client:
-            p1_task = client.get(
-                "https://restapi.amap.com/v3/place/text",
-                params={
-                    "keywords": origin_name,
-                    "city": clean_city,
-                    "citylimit": "true",
-                    "key": settings.amap_api_key,
-                },
+            origin_resolved, dest_resolved = await asyncio.gather(
+                _resolve_amap_location(
+                    client, settings.amap_api_key, clean_city, origin_name, prefer_poi=True
+                ),
+                _resolve_amap_location(
+                    client, settings.amap_api_key, clean_city, dest_name, prefer_poi=False
+                ),
             )
-            p2_task = client.get(
-                "https://restapi.amap.com/v3/place/text",
-                params={
-                    "keywords": dest_name,
-                    "city": clean_city,
-                    "citylimit": "true",
-                    "key": settings.amap_api_key,
-                },
-            )
-            p1_resp, p2_resp = await asyncio.gather(p1_task, p2_task)
-            p1_pois = (p1_resp.json().get("pois") or [])
-            p2_pois = (p2_resp.json().get("pois") or [])
 
-            if not p1_pois or not p2_pois:
+            if not origin_resolved or not dest_resolved:
                 return {
                     "status": "unavailable",
                     "reason": f"高德未能精确匹配地点：{origin_name} 或 {dest_name}",
                 }
 
-            origin_poi = p1_pois[0]
-            dest_poi = p2_pois[0]
-            origin_loc = origin_poi.get("location", "")
-            dest_loc = dest_poi.get("location", "")
+            origin_loc = origin_resolved["location"]
+            dest_loc = dest_resolved["location"]
 
             drive_resp = await client.get(
                 "https://restapi.amap.com/v3/direction/driving",
@@ -278,8 +405,8 @@ async def query_amap_local_transit(
             return {
                 "status": "ok",
                 "source": "高德地图路径规划",
-                "from_place": origin_poi.get("name") or origin_name,
-                "to_place": dest_poi.get("name") or dest_name,
+                "from_place": origin_resolved["name"] or origin_name,
+                "to_place": dest_resolved["name"] or dest_name,
                 "distance_km": round(dist_m / 1000, 1),
                 "duration_min": max(1, round(dur_s / 60)),
                 "taxi_cost": taxi_cost,
@@ -297,33 +424,44 @@ def _duration_to_minutes(dur: str) -> int:
 
 
 async def query_train_tickets(
-    from_city: str, to_city: str, travel_date: str = ""
+    from_city: str, to_city: str, travel_date: str = "", today_str: str = ""
 ) -> dict[str, Any]:
-    """通过 mcp-server-12306 实时查询官方 12306 车次、余票与票价。"""
+    """通过 mcp-server-12306 实时查询官方 12306 车次、余票与票价（含统一时间窗口门控）。"""
     clean_from = from_city.strip().rstrip("市")
     clean_to = to_city.strip().rstrip("市")
-    target_date = travel_date.strip()
-    if not target_date:
-        target_date = (datetime.now() + timedelta(days=2)).strftime("%Y-%m-%d")
+    today_date = _resolve_today(today_str)
 
-    # 检查是否超过 12306 官方 15 天预售期
-    try:
-        dt = datetime.strptime(target_date, "%Y-%m-%d").date()
-        diff = (dt - datetime.now().date()).days
-        if diff < 0:
-            target_date = (datetime.now() + timedelta(days=1)).strftime("%Y-%m-%d")
-        elif diff > 14:
+    raw_date = travel_date.strip()
+    if not raw_date:
+        target_date = (today_date + timedelta(days=2)).strftime("%Y-%m-%d")
+    else:
+        win_status, parsed_dt, diff = evaluate_date_window(
+            raw_date, max_ahead_days=14, today=today_date
+        )
+        if win_status == "past_date" and parsed_dt is not None:
+            return {
+                "status": "past_date",
+                "from_city": clean_from,
+                "to_city": clean_to,
+                "travel_date": parsed_dt.isoformat(),
+                "reason": f"出行日期 {parsed_dt.isoformat()} 早于当前日期（{today_date.isoformat()}），无法查询历史实时余票与票价",
+                "fallback_hint": "请确认出行日期后重新查询；火车票不支持平台企结，需在 12306 个人购票后凭电子发票报销。",
+                "items": [],
+            }
+        if win_status == "out_of_range" and parsed_dt is not None:
             return {
                 "status": "out_of_range",
                 "from_city": clean_from,
                 "to_city": clean_to,
-                "travel_date": target_date,
-                "reason": f"出行日期 {target_date} 超出 12306 官方 15 天预售期（距今 {diff} 天），暂未放票",
+                "travel_date": parsed_dt.isoformat(),
+                "reason": f"出行日期 {parsed_dt.isoformat()} 超出 12306 官方 15 天预售期（距今 {diff} 天），暂未放票",
                 "fallback_hint": "可先提交出差申请单，待进入 15 天预售期后通过 12306 APP 个人购票并凭电子发票报销。",
                 "items": [],
             }
-    except ValueError:
-        target_date = (datetime.now() + timedelta(days=2)).strftime("%Y-%m-%d")
+        if win_status == "unspecified" or parsed_dt is None:
+            target_date = (today_date + timedelta(days=2)).strftime("%Y-%m-%d")
+        else:
+            target_date = parsed_dt.isoformat()
 
     try:
         await _ensure_12306_stations()

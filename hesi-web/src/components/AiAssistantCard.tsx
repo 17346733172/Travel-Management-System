@@ -22,20 +22,16 @@ import { useNavigate } from 'react-router-dom';
 import { aiAssistantApi } from '../api/services';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useToastStore } from './Toast';
+import { AiMarkdown } from './AiMarkdown';
 import type {
   AiCardItem,
   AiCitationItem,
   AiConversationItem,
   AiMessageItem,
   AiPrefillPayload,
+  AiTrainQueryResult,
+  AiWeatherData,
 } from '../types';
-
-const QUICK_PROMPTS = [
-  { label: '🗺️ 规划出差行程', prompt: '我后天从上海前往武汉工厂出差3天，请按差标推荐出行和协议酒店方案，并看看天气' },
-  { label: '✨ 一句话智能填单', prompt: '下周三去上海调研2天，预计预算2000元，帮我生成出差申请单' },
-  { label: '📋 制度与报错答疑', prompt: '合思出差申请单的标题不能填写，提示标题不可为空怎么办？' },
-  { label: '💰 查我的预算与发票', prompt: '帮我查一下我目前的部门/个人预算余量和未报销发票' },
-];
 
 export const AiAssistantCard: React.FC = () => {
   const navigate = useNavigate();
@@ -277,152 +273,254 @@ export const AiAssistantCard: React.FC = () => {
     setStatusStep('');
   };
 
+  const formatDateBadge = (startDate?: string, endDate?: string) => {
+    const s = startDate && startDate !== '待定' ? startDate : '';
+    const e = endDate && endDate !== '待定' ? endDate : '';
+    if (!s) return '';
+    if (e && e !== s) return `${s} ~ ${e}`;
+    return s;
+  };
+
+  const renderWeatherContent = (weather?: AiWeatherData | null) => {
+    if (weather?.status === 'ok' && weather.casts && weather.casts.length > 0) {
+      return (
+        <div className="space-y-1">
+          <div className="font-semibold text-[#1F2430]">{weather.source || '实时天气'}</div>
+          {weather.casts.slice(0, 4).map((c, ci) => {
+            const needUmbrella =
+              c.dayweather.includes('雨') ||
+              (typeof c.rain_prob === 'number' && c.rain_prob >= 40);
+            return (
+              <div key={ci} className="flex flex-wrap items-center justify-between gap-1.5">
+                <span>
+                  {c.date.slice(5)} 白天{c.dayweather} / 夜间{c.nightweather} {c.nighttemp}~{c.daytemp}℃
+                </span>
+                {needUmbrella && (
+                  <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-medium text-amber-700">
+                    建议带伞
+                  </span>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      );
+    }
+    return (
+      <div className="space-y-0.5">
+        <div className="font-medium text-[#1F2430]">
+          {weather?.reason || '实时天气暂未接入'}
+        </div>
+        {weather?.fallback_hint && (
+          <div className="text-[12px] text-[#64748B]">{weather.fallback_hint}</div>
+        )}
+      </div>
+    );
+  };
+
+  const renderTrainBox = (directionLabel: string, trainData?: AiTrainQueryResult | null) => {
+    if (!trainData) return null;
+    const isWindowLimited =
+      trainData.status === 'past_date' ||
+      trainData.status === 'out_of_range' ||
+      trainData.status === 'same_city';
+    return (
+      <div className="rounded-lg border border-[#EEF2FA] bg-white p-3 text-[12.5px] text-[#475569]">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-1.5">
+          <span className="flex items-center gap-1.5 font-semibold text-[#1F2430]">
+            <Train className="h-4 w-4 shrink-0 text-blue-500" />
+            <span>
+              {directionLabel} · {trainData.source || '12306 实时车次'}
+            </span>
+          </span>
+          {trainData.travel_date && (
+            <span className="text-[12px] text-[#64748B] tabular-nums">
+              {trainData.travel_date}{' '}
+              {trainData.total_count ? `共${trainData.total_count}趟` : ''}
+            </span>
+          )}
+        </div>
+        {trainData.status === 'ok' && trainData.items && trainData.items.length > 0 ? (
+          <div className="space-y-1.5">
+            {trainData.items.slice(0, 4).map((tr, ti) => (
+              <div
+                key={ti}
+                className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-lg bg-[#F7F9FC] px-3 py-2 text-[12.5px] tabular-nums"
+              >
+                <div className="min-w-0">
+                  <span className="font-semibold text-[#2B62F6]">{tr.train_no}</span>
+                  <span className="ml-2 text-[#1F2430]">
+                    {tr.depart_time} {tr.from_station} → {tr.arrive_time} {tr.to_station}
+                  </span>
+                  <span className="ml-1.5 text-[12px] text-[#64748B]">({tr.duration})</span>
+                </div>
+                <div className="shrink-0 text-right font-medium">
+                  <span className="text-emerald-600">二等:{tr.second_class}</span>
+                  {tr.second_price && (
+                    <span className="ml-1.5 font-semibold text-[#111827]">¥{tr.second_price}</span>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : isWindowLimited ? (
+          <div className="space-y-1 rounded-lg bg-[#F7F9FC] px-3 py-2 text-[12.5px] leading-relaxed">
+            <div className="font-medium text-amber-700">
+              {trainData.reason || '当前日期暂不支持查询实时车次'}
+            </div>
+            {trainData.fallback_hint && (
+              <div className="text-[12px] text-[#64748B]">{trainData.fallback_hint}</div>
+            )}
+          </div>
+        ) : (
+          <div className="leading-relaxed">
+            {trainData.fallback_hint || trainData.reason || '请按12306实时车次购票报销'}
+          </div>
+        )}
+      </div>
+    );
+  };
+
   const renderCard = (card: AiCardItem, idx: number) => {
-    if (card.card_type === 'trip_plan') {
-      const d = card.data;
+    if (card.card_type === 'weather') {
+      const w = card.data;
+      const dateBadge = formatDateBadge(w.start_date, w.end_date);
       return (
         <div
           key={idx}
-          className="mt-2.5 rounded-xl border border-[#DCE6FF] bg-[#F8FAFF] p-3.5 text-xs text-[#1F2430]"
+          className="mt-3.5 rounded-xl border border-amber-200/80 bg-[#FFFDF7] p-3.5 text-[13px] text-[#1F2430] sm:p-4"
         >
-          <div className="mb-2 flex items-center justify-between">
-            <div className="flex items-center gap-1.5 font-semibold text-[#2B62F6]">
-              <MapPin className="h-3.5 w-3.5" />
-              <span>{card.title}</span>
+          <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-1.5 text-[14px] font-semibold text-amber-700">
+              <CloudSun className="h-4 w-4 shrink-0 text-amber-500" />
+              <span className="break-words">{card.title}</span>
             </div>
-            <span className="rounded-md bg-white px-2 py-0.5 text-[11px] text-gray-500">
-              {d.start_date} ~ {d.end_date}
-            </span>
+            {dateBadge && (
+              <span className="shrink-0 rounded-lg border border-amber-200 bg-white px-2.5 py-1 text-[12px] font-medium text-[#475569] tabular-nums">
+                {dateBadge}
+              </span>
+            )}
+          </div>
+          <div className="rounded-lg border border-amber-100 bg-white px-3 py-2.5 text-[12.5px] leading-relaxed text-[#475569] tabular-nums">
+            {renderWeatherContent(w.weather)}
+          </div>
+        </div>
+      );
+    }
+
+    if (card.card_type === 'trip_plan') {
+      const d = card.data;
+      const dateBadge = formatDateBadge(d.start_date, d.end_date);
+      const showEmptyHotelHint =
+        Boolean(d.included_sections?.includes('hotel')) &&
+        (!d.hotels || d.hotels.length === 0);
+      const showTransit = Boolean(d.local_transit);
+      const showWeather = Boolean(d.weather);
+      const hasBodyBoxes =
+        Boolean(d.train) || Boolean(d.return_train) || showTransit || showWeather;
+
+      return (
+        <div
+          key={idx}
+          className="mt-3.5 rounded-xl border border-[#DCE6FF] bg-[#F7FAFF] p-3.5 text-[13px] text-[#1F2430] sm:p-4"
+        >
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-1.5 text-[14px] font-semibold text-[#2B62F6]">
+              <MapPin className="h-4 w-4 shrink-0" />
+              <span className="break-words">{card.title}</span>
+            </div>
+            {dateBadge && (
+              <span className="shrink-0 rounded-lg border border-[#E3ECFF] bg-white px-2.5 py-1 text-[12px] font-medium text-[#475569] tabular-nums">
+                {dateBadge}
+              </span>
+            )}
           </div>
 
           {d.standard && (
-            <div className="mb-2 rounded-lg bg-white px-2.5 py-2 text-[11px] text-gray-600">
-              <span className="font-medium text-[#1F2430]">差标基准（{d.standard.cityTier}）：</span>
-              高铁{d.standard.trainSeat} · 航班{d.standard.flightClass} · 住宿上限 ¥{d.standard.hotelLimit}/晚 · 餐补 ¥{d.standard.mealAllowance}/天
+            <div className="mb-2.5 rounded-lg border border-[#EEF2FA] bg-white px-3 py-2.5 text-[12.5px] leading-relaxed text-[#475569] tabular-nums">
+              <span className="font-semibold text-[#1F2430]">差标基准（{d.standard.cityTier}）：</span>
+              铁路：{d.standard.trainSeat} · 航班：{d.standard.flightClass} · 住宿上限 ¥{d.standard.hotelLimit}/晚 · 餐补 ¥{d.standard.mealAllowance}/天
             </div>
           )}
 
           {d.hotels && d.hotels.length > 0 && (
-            <div className="mb-2 space-y-1.5">
-              <div className="flex items-center gap-1 text-[11px] font-medium text-gray-600">
-                <Hotel className="h-3 w-3 text-[#2B62F6]" />
+            <div className="mb-2.5 space-y-1.5">
+              <div className="flex items-center gap-1.5 text-[12.5px] font-semibold text-[#334155]">
+                <Hotel className="h-3.5 w-3.5 text-[#2B62F6]" />
                 <span>真实协议酒店库推荐</span>
               </div>
               {d.hotels.slice(0, 2).map((h) => (
                 <div
                   key={h.id}
-                  className="flex items-center justify-between rounded-lg bg-white px-2.5 py-1.5 text-[11px]"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#EEF2FA] bg-white px-3 py-2.5 text-[12.5px]"
                 >
-                  <div>
-                    <div className="font-medium text-[#1F2430]">{h.hotelName}</div>
-                    <div className="text-gray-400">
+                  <div className="min-w-0">
+                    <div className="font-semibold text-[#111827]">{h.hotelName}</div>
+                    <div className="mt-0.5 text-[12px] text-[#64748B]">
                       {h.roomType} · {h.distanceNote} · {h.breakfastIncluded ? '含早' : '不含早'}
                     </div>
                   </div>
-                  <div className="text-right">
-                    <div className="font-semibold text-[#2B62F6]">¥{h.corpPrice}/晚</div>
-                    <div className="text-[10px] text-emerald-600">{h.bookingChannel}</div>
+                  <div className="shrink-0 text-right">
+                    <div className="text-[13.5px] font-semibold text-[#2B62F6] tabular-nums">
+                      ¥{h.corpPrice}/晚
+                    </div>
+                    <div className="text-[11.5px] text-emerald-600">{h.bookingChannel}</div>
                   </div>
                 </div>
               ))}
             </div>
           )}
 
-          <div className="space-y-2">
-            {/* 12306 官方实时车次 */}
-            <div className="rounded-lg bg-white p-2.5 text-[11px] text-gray-600">
-              <div className="mb-1.5 flex items-center justify-between">
-                <span className="flex items-center gap-1 font-medium text-[#1F2430]">
-                  <Train className="h-3.5 w-3.5 text-blue-500" />
-                  <span>{d.train?.source || '12306 实时车次'}</span>
-                </span>
-                {d.train?.travel_date && (
-                  <span className="text-[10px] text-gray-400">
-                    {d.train.travel_date} {d.train.total_count ? `共${d.train.total_count}趟` : ''}
-                  </span>
-                )}
-              </div>
-              {d.train?.status === 'ok' && d.train.items && d.train.items.length > 0 ? (
-                <div className="space-y-1">
-                  {d.train.items.slice(0, 4).map((tr, ti) => (
-                    <div
-                      key={ti}
-                      className="flex items-center justify-between rounded-md bg-[#F7F9FC] px-2 py-1"
-                    >
-                      <div>
-                        <span className="font-semibold text-[#2B62F6]">{tr.train_no}</span>
-                        <span className="ml-1.5 text-[#1F2430]">
-                          {tr.depart_time} {tr.from_station} → {tr.arrive_time} {tr.to_station}
-                        </span>
-                        <span className="ml-1.5 text-gray-400">({tr.duration})</span>
-                      </div>
-                      <div className="text-right font-medium">
-                        <span className="text-emerald-600">二等:{tr.second_class}</span>
-                        {tr.second_price && (
-                          <span className="ml-1 text-[#1F2430]">¥{tr.second_price}</span>
+          {showEmptyHotelHint && (
+            <div className="mb-2.5 rounded-lg border border-[#EEF2FA] bg-white px-3 py-2 text-[12.5px] text-[#64748B]">
+              协议酒店库暂未查到该城市直连协议酒店，请按差标在「订购·合思商旅」选择。
+            </div>
+          )}
+
+          {hasBodyBoxes && (
+            <div className="space-y-2.5">
+              {/* 12306 官方实时车次（去程 + 返程） */}
+              {d.train && renderTrainBox('去程', d.train)}
+              {d.return_train && renderTrainBox('返程', d.return_train)}
+
+              {/* 高德市内接驳与实时天气 */}
+              {(showTransit || showWeather) && (
+                <div
+                  className={`grid grid-cols-1 gap-2 ${
+                    showTransit && showWeather ? 'sm:grid-cols-2' : ''
+                  }`}
+                >
+                  {showTransit && d.local_transit && (
+                    <div className="flex items-start gap-2 rounded-lg border border-[#EEF2FA] bg-white px-3 py-2.5 text-[12.5px] leading-relaxed text-[#475569] tabular-nums">
+                      <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
+                      <div className="min-w-0">
+                        {d.local_transit.status === 'ok' ? (
+                          <>
+                            <div className="font-semibold text-[#1F2430]">
+                              接驳：{d.local_transit.from_place} → {d.local_transit.to_place}
+                            </div>
+                            <div className="mt-0.5">
+                              约 {d.local_transit.distance_km}km · 驾车 {d.local_transit.duration_min} 分钟
+                              {d.local_transit.taxi_cost ? ` · 打车约 ¥${d.local_transit.taxi_cost}` : ''}
+                            </div>
+                          </>
+                        ) : (
+                          <span>{d.local_transit.reason || '市内接驳待定位'}</span>
                         )}
                       </div>
                     </div>
-                  ))}
+                  )}
+
+                  {showWeather && (
+                    <div className="flex items-start gap-2 rounded-lg border border-[#EEF2FA] bg-white px-3 py-2.5 text-[12.5px] leading-relaxed text-[#475569] tabular-nums">
+                      <CloudSun className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />
+                      <div className="min-w-0 w-full">{renderWeatherContent(d.weather)}</div>
+                    </div>
+                  )}
                 </div>
-              ) : (
-                <div>{d.train?.fallback_hint || d.train?.reason || '请按12306实时车次购票报销'}</div>
               )}
             </div>
-
-            {/* 高德市内接驳与实时天气 */}
-            <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-              <div className="flex items-start gap-1.5 rounded-lg bg-white px-2.5 py-2 text-[11px] text-gray-600">
-                <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-500" />
-                <div>
-                  {d.local_transit?.status === 'ok' ? (
-                    <>
-                      <div className="font-medium text-[#1F2430]">
-                        接驳：{d.local_transit.from_place} → {d.local_transit.to_place}
-                      </div>
-                      <div>
-                        约 {d.local_transit.distance_km}km · 驾车 {d.local_transit.duration_min} 分钟
-                        {d.local_transit.taxi_cost ? ` · 打车约 ¥${d.local_transit.taxi_cost}` : ''}
-                      </div>
-                    </>
-                  ) : (
-                    <span>{d.local_transit?.reason || '市内接驳待定位'}</span>
-                  )}
-                </div>
-              </div>
-
-              <div className="flex items-start gap-1.5 rounded-lg bg-white px-2.5 py-2 text-[11px] text-gray-600">
-                <CloudSun className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-500" />
-                <div className="w-full">
-                  {d.weather?.status === 'ok' && d.weather.casts && d.weather.casts.length > 0 ? (
-                    <div className="space-y-0.5">
-                      <div className="font-medium text-[#1F2430]">
-                        {d.weather.source || '实时天气'}
-                      </div>
-                      {d.weather.casts.slice(0, 3).map((c, ci) => {
-                        const needUmbrella =
-                          c.dayweather.includes('雨') || (typeof c.rain_prob === 'number' && c.rain_prob >= 40);
-                        return (
-                          <div key={ci} className="flex items-center justify-between gap-1">
-                            <span>
-                              {c.date.slice(5)} {c.dayweather} {c.nighttemp}~{c.daytemp}℃
-                            </span>
-                            {needUmbrella && (
-                              <span className="rounded bg-amber-100 px-1 text-[10px] text-amber-700">
-                                建议带伞
-                              </span>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  ) : (
-                    <span>{d.weather?.reason || '实时天气暂未接入'}</span>
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
+          )}
         </div>
       );
     }
@@ -432,42 +530,47 @@ export const AiAssistantCard: React.FC = () => {
       return (
         <div
           key={idx}
-          className="mt-2.5 rounded-xl border border-[#C7D7FE] bg-[#F5F8FF] p-3.5 text-xs text-[#1F2430]"
+          className="mt-3.5 rounded-xl border border-[#C7D7FE] bg-[#F5F8FF] p-3.5 text-[13px] text-[#1F2430] sm:p-4"
         >
-          <div className="mb-2 flex items-center justify-between">
-            <div className="flex items-center gap-1.5 font-semibold text-[#2B62F6]">
-              <FileCheck2 className="h-4 w-4" />
-              <span>{card.title}</span>
+          <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-1.5 text-[14px] font-semibold text-[#2B62F6]">
+              <FileCheck2 className="h-4 w-4 shrink-0" />
+              <span className="break-words">{card.title}</span>
             </div>
-            <span className="rounded-full bg-[#2B62F6]/10 px-2 py-0.5 text-[10px] font-medium text-[#2B62F6]">
+            <span className="shrink-0 rounded-full bg-[#2B62F6]/10 px-2.5 py-0.5 text-[11.5px] font-medium text-[#2B62F6]">
               {p.label}
             </span>
           </div>
-          <div className="grid grid-cols-2 gap-1.5 rounded-lg bg-white p-2.5 text-[11px] text-gray-600">
-            <div className="col-span-2 truncate">
-              <span className="text-gray-400">单据标题：</span>
-              <span className="font-medium text-[#1F2430]">{p.title}</span>
+          <div className="grid grid-cols-1 gap-2 rounded-lg border border-[#E8EEF8] bg-white p-3 text-[12.5px] leading-relaxed text-[#475569] tabular-nums sm:grid-cols-2">
+            <div className="sm:col-span-2 break-words">
+              <span className="text-[#64748B]">单据标题：</span>
+              <span className="font-semibold text-[#111827]">{p.title}</span>
             </div>
             <div>
-              <span className="text-gray-400">出差城市：</span>
-              <span>{p.city || '待补充'}</span>
+              <span className="text-[#64748B]">出差城市：</span>
+              <span className="text-[#1F2430]">{p.city || '待补充'}</span>
             </div>
             <div>
-              <span className="text-gray-400">预估金额：</span>
+              <span className="text-[#64748B]">预估金额：</span>
               <span className="font-semibold text-[#2B62F6]">{p.amount ? `¥${p.amount}` : '待填'}</span>
             </div>
-            <div className="col-span-2">
-              <span className="text-gray-400">起止日期：</span>
-              <span>{p.startDate} 至 {p.endDate}</span>
+            {p.amountBreakdown && (
+              <div className="sm:col-span-2 text-[12px] text-[#64748B]">
+                预算构成：{p.amountBreakdown}
+              </div>
+            )}
+            <div className="sm:col-span-2">
+              <span className="text-[#64748B]">起止日期：</span>
+              <span className="text-[#1F2430]">{p.startDate} 至 {p.endDate}</span>
             </div>
           </div>
           <button
             type="button"
             onClick={() => handleOpenPrefill(p)}
-            className="mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#2B62F6] py-2 text-xs font-semibold text-white transition hover:bg-[#1E50DB]"
+            className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#2B62F6] py-2.5 text-[13px] font-semibold text-white transition hover:bg-[#1E50DB]"
           >
             <span>一键带入单据并去提交</span>
-            <ArrowRight className="h-3.5 w-3.5" />
+            <ArrowRight className="h-4 w-4" />
           </button>
         </div>
       );
@@ -478,27 +581,30 @@ export const AiAssistantCard: React.FC = () => {
       return (
         <div
           key={idx}
-          className="mt-2.5 rounded-xl border border-emerald-200 bg-emerald-50/50 p-3.5 text-xs text-[#1F2430]"
+          className="mt-3.5 rounded-xl border border-emerald-200 bg-emerald-50/50 p-3.5 text-[13px] text-[#1F2430] sm:p-4"
         >
-          <div className="mb-2 flex items-center gap-1.5 font-semibold text-emerald-700">
-            <Wallet className="h-4 w-4" />
+          <div className="mb-2.5 flex items-center gap-1.5 text-[14px] font-semibold text-emerald-700">
+            <Wallet className="h-4 w-4 shrink-0" />
             <span>{card.title}</span>
           </div>
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             {f.budgets.map((b, i) => (
-              <div key={i} className="flex items-center justify-between rounded-lg bg-white px-2.5 py-1.5 text-[11px]">
-                <span className="text-gray-600">{b.scopeLabel}（{b.scopeName}）</span>
+              <div
+                key={i}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-100/80 bg-white px-3 py-2 text-[12.5px] tabular-nums"
+              >
+                <span className="text-[#475569]">{b.scopeLabel}（{b.scopeName}）</span>
                 <span className="font-semibold text-emerald-700">剩余 ¥{b.remainingAmount} / 总额 ¥{b.totalAmount}</span>
               </div>
             ))}
-            <div className="flex items-center justify-between rounded-lg bg-white px-2.5 py-1.5 text-[11px]">
-              <span className="text-gray-600">未使用发票夹</span>
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-100/80 bg-white px-3 py-2 text-[12.5px] tabular-nums">
+              <span className="text-[#475569]">未使用发票夹</span>
               <span className="font-semibold text-[#2B62F6]">
                 {f.unusedInvoices.count} 张 · 合计 ¥{f.unusedInvoices.totalAmount}
               </span>
             </div>
             {f.pendingDocuments.length > 0 && (
-              <div className="rounded-lg bg-white px-2.5 py-1.5 text-[11px] text-gray-600">
+              <div className="rounded-lg border border-emerald-100/80 bg-white px-3 py-2 text-[12.5px] leading-relaxed text-[#475569]">
                 在途单据：{f.pendingDocuments.map((d) => `${d.title}(${d.statusLabel})`).join('；')}
               </div>
             )}
@@ -513,17 +619,17 @@ export const AiAssistantCard: React.FC = () => {
   const renderCitations = (citations?: AiCitationItem[]) => {
     if (!citations || citations.length === 0) return null;
     return (
-      <div className="mt-2 flex flex-wrap gap-1.5">
+      <div className="mt-3 flex flex-wrap gap-1.5">
         {citations.map((c) => (
           <span
             key={c.id}
-            className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] ${
+            className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11.5px] font-medium ${
               c.source === 'L2_FAQ'
                 ? 'bg-amber-50 text-amber-700 border border-amber-200'
                 : 'bg-blue-50 text-[#2B62F6] border border-blue-100'
             }`}
           >
-            <BookOpenCheck className="h-3 w-3" />
+            <BookOpenCheck className="h-3.5 w-3.5" />
             <span>{c.source === 'L2_FAQ' ? '权威纠错' : '制度文档'} · {c.title}</span>
           </span>
         ))}
@@ -544,9 +650,9 @@ export const AiAssistantCard: React.FC = () => {
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="text-sm font-semibold text-[#1F2430]">商旅 AI 助手</h2>
+              <h2 className="text-[15px] font-semibold text-[#111827]">商旅 AI 助手</h2>
             </div>
-            <p className="text-[11px] text-gray-400">
+            <p className="text-[12px] text-[#64748B]">
               自动关联 {user?.name || '当前员工'}（{user?.department || '部门'} · {user?.title || '员工'}）差标与预算
             </p>
           </div>
@@ -609,11 +715,11 @@ export const AiAssistantCard: React.FC = () => {
 
       {/* 对话展开内容区 */}
       {(messages.length > 0 || Boolean(statusStep)) && (
-        <div className="mt-3 rounded-xl border border-[#E4ECFF] bg-white/90 p-3">
+        <div className="mt-3.5 rounded-2xl border border-[#E2EBFF] bg-[#FAFBFD] p-3.5 sm:p-4">
           {messages.length > 0 && (
             <div
               ref={scrollRef}
-              className="max-h-80 space-y-3 overflow-y-auto pr-1"
+              className="ai-scrollbar max-h-[540px] space-y-4 overflow-y-auto pr-1.5"
             >
               {messages.map((m, idx) => (
                 <div
@@ -621,14 +727,14 @@ export const AiAssistantCard: React.FC = () => {
                   className={`flex flex-col ${m.role === 'user' ? 'items-end' : 'items-start'}`}
                 >
                   <div
-                    className={`max-w-[92%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed ${
+                    className={`min-w-0 break-words ${
                       m.role === 'user'
-                        ? 'bg-[#2B62F6] text-white'
-                        : 'border border-gray-100 bg-[#F7F9FC] text-[#1F2430]'
+                        ? 'max-w-[88%] rounded-2xl rounded-tr-md bg-[#2B62F6] px-4 py-2.5 text-[13.5px] leading-[1.65] text-white shadow-[0_2px_8px_rgba(43,98,246,0.18)] sm:text-[14px]'
+                        : 'w-full rounded-2xl rounded-tl-md border border-[#E6ECF8] bg-white px-4 py-3.5 text-[13.5px] leading-[1.75] text-[#263042] shadow-[0_2px_10px_rgba(15,23,42,0.03)] sm:max-w-[96%] sm:px-5 sm:py-4 sm:text-[14px]'
                     }`}
                   >
                     {m.images && m.images.length > 0 && (
-                      <div className="mb-2 flex flex-wrap gap-2">
+                      <div className="mb-2.5 flex flex-wrap gap-2">
                         {m.images.map((img, i) => (
                           <img
                             key={i}
@@ -639,19 +745,27 @@ export const AiAssistantCard: React.FC = () => {
                         ))}
                       </div>
                     )}
-                    <div className="whitespace-pre-wrap">{m.content || (sending ? '思考整理中...' : '')}</div>
+                    {m.role === 'assistant' ? (
+                      m.content ? (
+                        <AiMarkdown content={m.content} />
+                      ) : sending ? (
+                        <div className="text-[13px] text-[#64748B]">思考整理中...</div>
+                      ) : null
+                    ) : (
+                      <div className="whitespace-pre-wrap break-words">{m.content}</div>
+                    )}
 
                     {m.role === 'assistant' && m.cards?.map((c, ci) => renderCard(c, ci))}
                     {m.role === 'assistant' && renderCitations(m.citations)}
 
                     {m.role === 'assistant' && isAdmin && m.content && !sending && (
-                      <div className="mt-2 flex justify-end border-t border-gray-200/70 pt-1.5">
+                      <div className="mt-3 flex justify-end border-t border-gray-200/70 pt-2">
                         <button
                           type="button"
                           onClick={() => handleOpenFaqModal(idx)}
-                          className="inline-flex items-center gap-1 text-[11px] font-medium text-[#2B62F6] hover:underline"
+                          className="inline-flex items-center gap-1 text-[12px] font-medium text-[#2B62F6] hover:underline"
                         >
-                          <Edit3 className="h-3 w-3" />
+                          <Edit3 className="h-3.5 w-3.5" />
                           <span>纠正并入库（管理员）</span>
                         </button>
                       </div>
@@ -665,7 +779,7 @@ export const AiAssistantCard: React.FC = () => {
           {/* 静默工具执行进度条 */}
           {statusStep && (
             <div
-              className={`${messages.length > 0 ? 'mt-2 ' : ''}flex items-center gap-1.5 rounded-lg bg-[#F4F6FA] px-3 py-1.5 text-[11px] text-gray-500`}
+              className={`${messages.length > 0 ? 'mt-2.5 ' : ''}flex items-center gap-2 rounded-lg bg-[#F1F5FA] px-3.5 py-2 text-[12.5px] text-[#64748B]`}
             >
               <Loader2 className="h-3.5 w-3.5 animate-spin text-[#2B62F6]" />
               <span>{statusStep}</span>
@@ -673,21 +787,6 @@ export const AiAssistantCard: React.FC = () => {
           )}
         </div>
       )}
-
-      {/* 快捷提问胶囊 */}
-      <div className="mt-3 flex flex-wrap gap-2">
-        {QUICK_PROMPTS.map((q) => (
-          <button
-            key={q.label}
-            type="button"
-            disabled={sending}
-            onClick={() => handleSend(q.prompt)}
-            className="rounded-full border border-[#DCE6FF] bg-white px-3 py-1 text-[11px] font-medium text-[#2B62F6] transition hover:border-[#2B62F6] hover:bg-[#EFF5FF] disabled:opacity-50"
-          >
-            {q.label}
-          </button>
-        ))}
-      </div>
 
       {/* 待上传图片预览 */}
       {pendingImages.length > 0 && (

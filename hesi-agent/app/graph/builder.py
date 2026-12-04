@@ -1,6 +1,7 @@
 """LangGraph 有向图编排：归一化 -> 路由 -> 并行执行各子单元 -> 质检合成。"""
 
 from langgraph.graph import END, START, StateGraph
+from app.graph.nodes.enricher import enrich_prefill_node
 from app.graph.nodes.form_and_finance_node import form_and_finance_node
 from app.graph.nodes.normalizer import normalize_input_node
 from app.graph.nodes.rag_node import rag_qa_node
@@ -18,6 +19,7 @@ def build_travel_agent_graph():
     builder.add_node("rag_qa", rag_qa_node)
     builder.add_node("trip_plan", trip_plan_node)
     builder.add_node("form_finance", form_and_finance_node)
+    builder.add_node("enrich_prefill", enrich_prefill_node)
     builder.add_node("synthesizer", synthesizer_node)
 
     builder.add_edge(START, "normalizer")
@@ -28,10 +30,11 @@ def build_travel_agent_graph():
     builder.add_edge("router", "trip_plan")
     builder.add_edge("router", "form_finance")
 
-    # 汇聚到质检合成节点
-    builder.add_edge("rag_qa", "synthesizer")
-    builder.add_edge("trip_plan", "synthesizer")
-    builder.add_edge("form_finance", "synthesizer")
+    # 多路汇聚后进行跨单元预算协同，再进入质检合成节点
+    builder.add_edge("rag_qa", "enrich_prefill")
+    builder.add_edge("trip_plan", "enrich_prefill")
+    builder.add_edge("form_finance", "enrich_prefill")
+    builder.add_edge("enrich_prefill", "synthesizer")
     builder.add_edge("synthesizer", END)
 
     return builder.compile()
