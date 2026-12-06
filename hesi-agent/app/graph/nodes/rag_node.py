@@ -32,34 +32,26 @@ async def rag_qa_node(state: dict[str, Any]) -> dict[str, Any]:
     faqs: list[dict[str, Any]] = res.get("faqs") or []
     docs: list[dict[str, Any]] = res.get("docs") or []
 
-    citations: list[CitationItem] = []
-    # L2 权威纠错优先级最高：高置信命中时直接作为权威依据
     top_faq = faqs[0] if faqs else None
-    if top_faq and float(top_faq.get("score", 0)) >= 0.45:
-        for item in faqs[:2]:
-            citations.append(
-                CitationItem(
-                    id=item["id"],
-                    source="L2_FAQ",
-                    title=item["title"],
-                    system_tag=item.get("systemTag", "通用"),
-                    source_url=item.get("sourceUrl"),
-                    score=float(item.get("score", 0)),
-                )
-            )
-        return {
-            "qa_result": {
-                "found": True,
-                "authoritative_override": True,
-                "faqs": faqs[:2],
-                "docs": docs[:1],
-                "vision_note": vision.summary if vision.has_image else "",
-                "citations": [c.model_dump() for c in citations],
-            }
-        }
+    top_doc = docs[0] if docs else None
+    top_faq_score = float(top_faq.get("score", 0)) if top_faq else 0.0
+    top_doc_score = float(top_doc.get("score", 0)) if top_doc else 0.0
 
-    # 否则合并 L2 与 L3 片段
-    for item in faqs[:2]:
+    # 仅当 L2 权威纠错显著命中时才标记 authoritative_override；复合问答仍保留高相关 L3 文档并同步写入 citations
+    authoritative_override = bool(
+        top_faq and top_faq_score >= 0.68 and top_faq_score >= top_doc_score - 0.05
+    )
+
+    if authoritative_override:
+        faq_floor = max(0.45, top_faq_score - 0.25)
+        selected_faqs = [f for f in faqs[:2] if float(f.get("score", 0)) >= faq_floor]
+        selected_docs = [d for d in docs[:2] if float(d.get("score", 0)) >= 0.42]
+    else:
+        selected_faqs = [f for f in faqs[:2] if float(f.get("score", 0)) >= 0.35]
+        selected_docs = docs[:3]
+
+    citations: list[CitationItem] = []
+    for item in selected_faqs:
         citations.append(
             CitationItem(
                 id=item["id"],
@@ -70,7 +62,7 @@ async def rag_qa_node(state: dict[str, Any]) -> dict[str, Any]:
                 score=float(item.get("score", 0)),
             )
         )
-    for item in docs[:3]:
+    for item in selected_docs:
         citations.append(
             CitationItem(
                 id=item["id"],
@@ -84,10 +76,10 @@ async def rag_qa_node(state: dict[str, Any]) -> dict[str, Any]:
 
     return {
         "qa_result": {
-            "found": bool(faqs or docs),
-            "authoritative_override": False,
-            "faqs": faqs[:2],
-            "docs": docs[:3],
+            "found": bool(selected_faqs or selected_docs),
+            "authoritative_override": authoritative_override,
+            "faqs": selected_faqs,
+            "docs": selected_docs,
             "vision_note": vision.summary if vision.has_image else "",
             "citations": [c.model_dump() for c in citations],
         }

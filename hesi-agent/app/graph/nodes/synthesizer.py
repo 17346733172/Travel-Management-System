@@ -15,6 +15,58 @@ def _compact_evidence_item(data: dict[str, Any]) -> dict[str, Any]:
     return {k: v for k, v in data.items() if k != "card" and v is not None}
 
 
+def _compact_leg_for_llm(leg: Any) -> Any:
+    """仅保留推荐行程中的首推车次与备选数量，从源头避免模型在正文铺陈多趟车次。"""
+    if not isinstance(leg, dict):
+        return leg
+    alts = leg.get("alternatives") or []
+    return {
+        k: v
+        for k, v in {
+            "status": leg.get("status"),
+            "travel_date": leg.get("travel_date"),
+            "all_sold_out": leg.get("all_sold_out"),
+            "primary": leg.get("primary"),
+            "reason_tags": leg.get("reason_tags"),
+            "alternatives_count": len(alts),
+            "note": leg.get("note") or None,
+            "policy_hint": leg.get("policy_hint") or None,
+        }.items()
+        if v is not None
+    }
+
+
+def _compact_trip_evidence(trip: dict[str, Any]) -> dict[str, Any]:
+    """当处于推荐行程模式时，剥离原始多趟车次数组，仅传递结构化推荐行程。"""
+    if trip.get("view_mode") == "itinerary" and isinstance(
+        trip.get("recommended_itinerary"), dict
+    ):
+        rec = trip["recommended_itinerary"]
+        compact_rec = {
+            "outbound": _compact_leg_for_llm(rec.get("outbound")),
+            "local_transit": rec.get("local_transit"),
+            "accommodation": rec.get("accommodation"),
+            "return_trip": _compact_leg_for_llm(rec.get("return_trip")),
+            "weather": rec.get("weather"),
+        }
+        return {
+            k: v
+            for k, v in {
+                "missing_city": trip.get("missing_city"),
+                "view_mode": "itinerary",
+                "trip_needs": trip.get("trip_needs"),
+                "from_city": trip.get("from_city"),
+                "dest_city": trip.get("dest_city"),
+                "standard": trip.get("standard"),
+                "recommended_itinerary": {
+                    k2: v2 for k2, v2 in compact_rec.items() if v2 is not None
+                },
+            }.items()
+            if v is not None
+        }
+    return _compact_evidence_item(trip)
+
+
 def _deterministic_synthesize(state: dict[str, Any]) -> str:
     """未配置大模型 Key 时，基于真实检索/接口返回确定性拼装精简回答。"""
     route = state.get("route")
@@ -73,6 +125,78 @@ def _deterministic_synthesize(state: dict[str, Any]) -> str:
                     parts.append("\n".join(w_lines))
                 else:
                     parts.append(f"• {dest_city}天气说明：{weather.get('reason', '未获取实时天气')}")
+            elif trip.get("view_mode") == "itinerary" and isinstance(
+                trip.get("recommended_itinerary"), dict
+            ):
+                rec = trip["recommended_itinerary"]
+                std_info = (trip.get("standard") or {}).get("standard")
+                outbound = rec.get("outbound") or {}
+                return_trip = rec.get("return_trip")
+                transit = rec.get("local_transit") or {}
+                accom = rec.get("accommodation")
+                rec_weather = rec.get("weather") or {}
+
+                if "train" in needs and from_city and outbound.get("status") != "same_city":
+                    header = f"**{from_city} → {dest_city} 推荐行程**"
+                else:
+                    header = f"**{dest_city} 推荐行程**"
+                lines = [header]
+
+                def _format_leg_line(label: str, leg: dict[str, Any]) -> str:
+                    if leg.get("status") == "same_city":
+                        return f"• {label}：同城无需跨城车次。"
+                    primary = leg.get("primary")
+                    if leg.get("status") == "ok" and isinstance(primary, dict):
+                        price_txt = (
+                            f"¥{primary['second_price']}"
+                            if primary.get("second_price")
+                            else "以12306为准"
+                        )
+                        tags = leg.get("reason_tags") or []
+                        tag_txt = f"（{' · '.join(tags)}）" if tags else ""
+                        alts = leg.get("alternatives") or []
+                        alt_txt = f"；另有 {len(alts)} 趟备选可在下方卡片展开" if alts else ""
+                        return (
+                            f"• {label}推荐：{primary.get('train_no', '')}"
+                            f"（{primary.get('from_station', '')} {primary.get('depart_time', '')} → "
+                            f"{primary.get('to_station', '')} {primary.get('arrive_time', '')}，"
+                            f"历时 {primary.get('duration', '')}，二等座 {primary.get('second_class', '--')} / {price_txt}）"
+                            f"{tag_txt}{alt_txt}。"
+                        )
+                    return f"• {label}安排：{leg.get('note') or '暂未获取到实时车次，请在 12306 核对'}。"
+
+                if "train" in needs and outbound:
+                    lines.append(_format_leg_line("去程", outbound))
+                if "transit" in needs and transit.get("status") == "ok":
+                    taxi_txt = f"，打车约 ¥{transit['taxi_cost']}" if transit.get("taxi_cost") else ""
+                    lines.append(
+                        f"• 市内接驳：{transit['from_place']} → {transit['to_place']} 约 {transit['distance_km']}km，驾车约 {transit['duration_min']} 分钟{taxi_txt}。"
+                    )
+                if std_info:
+                    lines.append(
+                        f"• 差标基准（{std_info['cityTier']}）：{std_info['trainSeat']} / {std_info['flightClass']}，住宿上限 ¥{std_info['hotelLimit']}/晚，餐补 ¥{std_info['mealAllowance']}/天。"
+                    )
+                elif ("standard" in needs or "hotel" in needs) and (trip.get("standard") or {}).get("reason"):
+                    lines.append(f"• 差标提示：{trip['standard']['reason']}")
+                if isinstance(accom, dict):
+                    rec_hotel = accom.get("recommended")
+                    if isinstance(rec_hotel, dict):
+                        lines.append(
+                            f"• 推荐住宿：{rec_hotel['hotelName']}（¥{rec_hotel['corpPrice']}/晚，{rec_hotel.get('distanceNote', '')}，合规）。"
+                        )
+                    elif accom.get("note"):
+                        lines.append(f"• 推荐住宿：{accom['note']}")
+                if isinstance(return_trip, dict):
+                    lines.append(_format_leg_line("返程", return_trip))
+                if "weather" in needs:
+                    if rec_weather.get("status") == "ok" and rec_weather.get("casts"):
+                        c0 = rec_weather["casts"][0]
+                        lines.append(
+                            f"• 天气实况：{c0.get('date')} 白天{c0.get('dayweather')} {c0.get('daytemp')}℃，夜间{c0.get('nightweather')} {c0.get('nighttemp')}℃。"
+                        )
+                    elif rec_weather.get("reason"):
+                        lines.append(f"• 天气说明：{rec_weather['reason']}")
+                parts.append("\n".join(lines))
             else:
                 std_info = (trip.get("standard") or {}).get("standard")
                 hotels = (trip.get("hotels") or {}).get("items") or []
@@ -92,6 +216,8 @@ def _deterministic_synthesize(state: dict[str, Any]) -> str:
                     lines.append(
                         f"• 您的差标（{std_info['cityTier']}）：{std_info['trainSeat']} / {std_info['flightClass']}，住宿上限 ¥{std_info['hotelLimit']}/晚，餐补 ¥{std_info['mealAllowance']}/天。"
                     )
+                elif ("standard" in needs or "hotel" in needs) and (trip.get("standard") or {}).get("reason"):
+                    lines.append(f"• 差标提示：{trip['standard']['reason']}")
                 if "hotel" in needs:
                     if hotels:
                         hotel_names = "、".join(f"{h['hotelName']}（¥{h['corpPrice']}）" for h in hotels[:2])
@@ -141,7 +267,7 @@ def _deterministic_synthesize(state: dict[str, Any]) -> str:
         amt_txt = f"¥{p['amount']}" if p.get("amount") else "待填"
         breakdown_txt = f"（{p['amountBreakdown']}）" if p.get("amountBreakdown") else ""
         parts.append(
-            f"• 已为您生成【{p['label']}】预填单据（城市：{p.get('city') or '未指定'}，日期：{p.get('startDate')} ~ {p.get('endDate')}，预估金额：{amt_txt}{breakdown_txt}），点击下方卡片即可一键带入表单。"
+            f"• 已为您生成【{p['label']}】预填单据（城市：{p.get('city') or '未指定'}，日期：{p.get('startDate')} ~ {p.get('endDate')}，预估金额：{amt_txt}{breakdown_txt}），请点击下方预填卡片核对后提交。"
         )
 
     finance = state.get("finance_result") or {}
@@ -218,7 +344,7 @@ async def synthesizer_node(state: dict[str, Any]) -> dict[str, Any]:
     if qa:
         evidence["qa_result"] = _compact_evidence_item(qa)
     if trip:
-        evidence["trip_result"] = _compact_evidence_item(trip)
+        evidence["trip_result"] = _compact_trip_evidence(trip)
     if prefill:
         evidence["prefill_result"] = _compact_evidence_item(prefill)
     if finance:
@@ -238,7 +364,7 @@ async def synthesizer_node(state: dict[str, Any]) -> dict[str, Any]:
                 {"role": "user", "content": prompt},
             ],
             temperature=0.15,
-            max_tokens=700,
+            max_tokens=900,
         )
         text = (resp.choices[0].message.content or "").strip()
         if not text:

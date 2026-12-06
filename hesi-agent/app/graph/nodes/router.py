@@ -44,11 +44,17 @@ def _extract_date_range(text: str, base_date_str: str, default_days: int = 2) ->
 
     cn_dates = re.findall(r"(\d{1,2})月(\d{1,2})[日号]?", text)
     if cn_dates:
+        is_historical_ctx = any(k in text for k in ["报销", "昨天", "前天", "上周"])
         parsed_dates = []
         for m_str, d_str in cn_dates[:2]:
             month, day = int(m_str), int(d_str)
             try:
                 candidate = base_dt.replace(month=month, day=day)
+                if not is_historical_ctx and (base_dt - candidate).days > 30:
+                    try:
+                        candidate = candidate.replace(year=base_dt.year + 1)
+                    except ValueError:
+                        pass
                 parsed_dates.append(candidate)
             except ValueError:
                 pass
@@ -60,9 +66,16 @@ def _extract_date_range(text: str, base_date_str: str, default_days: int = 2) ->
             s = parsed_dates[0]
             return s.isoformat(), (s + timedelta(days=max(1, days) - 1)).isoformat()
 
-    # 匹配“今天 / 明天 / 后天 / 下周X”
+    # 匹配“昨天 / 前天 / 今天 / 明天 / 后天 / 下周X”
     start_dt = None
-    if "今天" in text or "今日" in text:
+    is_past_relative = False
+    if "前天" in text:
+        start_dt = base_dt - timedelta(days=2)
+        is_past_relative = True
+    elif "昨天" in text or "昨日" in text:
+        start_dt = base_dt - timedelta(days=1)
+        is_past_relative = True
+    elif "今天" in text or "今日" in text:
         start_dt = base_dt
     elif "明天" in text:
         start_dt = base_dt + timedelta(days=1)
@@ -78,7 +91,12 @@ def _extract_date_range(text: str, base_date_str: str, default_days: int = 2) ->
 
     if start_dt:
         days_match = re.search(r"(\d+)\s*天", text)
-        days = int(days_match.group(1)) if days_match else default_days
+        if days_match:
+            days = int(days_match.group(1))
+        elif is_past_relative:
+            days = 1
+        else:
+            days = default_days
         end_dt = start_dt + timedelta(days=max(1, days) - 1)
         return start_dt.isoformat(), end_dt.isoformat()
 
@@ -227,8 +245,12 @@ def _rule_based_route(
     elif "单程" in lower:
         is_round_trip = False
 
-    # 纯查天气或单查车次（且未提“出差”）时，单日默认只取 1 天
-    is_single_day_lookup = bool(trip_needs) and set(trip_needs) <= {"weather", "train"} and "出差" not in lower
+    # 纯查天气/单查车次（且未提“出差”）或报销/昨天/前天单日，默认只取 1 天
+    is_single_day_lookup = (
+        (bool(trip_needs) and set(trip_needs) <= {"weather", "train"} and "出差" not in lower)
+        or any(k in lower for k in ["昨天", "昨日", "前天"])
+        or ("报销" in lower and not re.search(r"\d+\s*天", text))
+    )
     default_days = 1 if is_single_day_lookup else 2
     start_date, end_date = _extract_date_range(text, user_ctx.current_time, default_days=default_days)
 
@@ -279,8 +301,22 @@ def _rule_based_route(
     elif not reason and ("驻厂" in text or "工厂" in text):
         reason = "工厂现场支持"
 
+    transit_origin = ""
     dest_address = ""
-    if dest_city:
+    if "transit" in trip_needs:
+        m_transit = re.search(
+            r"从?([\u4e00-\u9fa5A-Za-z0-9]{2,18}?)(?:出发)?(?:到|去|前往)([\u4e00-\u9fa5A-Za-z0-9]{2,18}?)(?:打车|接驳|怎么|路线|多远|多久|多少钱|，|,|。|$)",
+            text,
+        )
+        if m_transit:
+            raw_ori = m_transit.group(1).strip()
+            raw_dst = m_transit.group(2).strip()
+            if raw_ori and raw_ori != dest_city:
+                transit_origin = raw_ori
+            if raw_dst and raw_dst != dest_city:
+                dest_address = raw_dst
+
+    if not dest_address and dest_city:
         m_addr = re.search(rf"({re.escape(dest_city)}[^\s，,。出差]{{1,10}})", text)
         if m_addr:
             cand_addr = m_addr.group(1)
@@ -294,6 +330,7 @@ def _rule_based_route(
         system_tag=system_tag,
         from_city=from_city,
         dest_city=dest_city,
+        transit_origin=transit_origin,
         dest_address=dest_address,
         start_date=start_date,
         end_date=end_date,
@@ -369,6 +406,7 @@ async def router_node(state: dict[str, Any]) -> dict[str, Any]:
             system_tag=parsed.get("system_tag"),
             from_city=from_city,
             dest_city=parsed.get("dest_city") or "",
+            transit_origin=str(parsed.get("transit_origin") or "").strip(),
             dest_address=parsed.get("dest_address") or "",
             start_date=parsed.get("start_date") or "",
             end_date=parsed.get("end_date") or "",

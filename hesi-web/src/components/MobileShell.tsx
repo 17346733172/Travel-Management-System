@@ -81,11 +81,11 @@ export const MobileShell: React.FC<MobileShellProps> = ({ children }) => {
           }}
           className="flex cursor-pointer items-center gap-3 border-b border-[#EEF2F7] px-5 py-4"
         >
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#2B62F6] text-base font-bold text-white shadow-sm">
-            合
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#2B62F6] text-sm font-bold tracking-wide text-white shadow-sm">
+            HS
           </div>
           <div>
-            <div className="text-base font-bold tracking-tight text-[#1F2430]">合思</div>
+            <div className="text-base font-bold tracking-tight text-[#1F2430]">HS</div>
             <div className="text-[11px] text-gray-400">费控报销与业财平台</div>
           </div>
         </div>

@@ -13,6 +13,23 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { ChatRequestDto, CreateFaqDto } from './dto/ai-assistant.dto';
 
 const TIER1_CITIES = ['北京', '上海', '广州', '深圳', '杭州'];
+const OVERSEAS_KEYWORDS = [
+  '日本', '东京', '大阪', '京都', '横滨', '名古屋',
+  '韩国', '首尔', '釜山', '新加坡',
+  '美国', '纽约', '旧金山', '洛杉矶', '华盛顿', '西雅图', '波士顿', '芝加哥',
+  '英国', '伦敦', '曼彻斯特', '德国', '法兰克福', '慕尼黑', '柏林',
+  '法国', '巴黎', '意大利', '罗马', '米兰', '瑞士', '苏黎世', '荷兰', '阿姆斯特丹',
+  '澳大利亚', '悉尼', '墨尔本', '加拿大', '多伦多', '温哥华',
+  '泰国', '曼谷', '越南', '河内', '胡志明', '马来西亚', '吉隆坡', '印尼', '雅加达', '菲律宾', '马尼拉',
+  '阿联酋', '迪拜', '香港', '澳门', '台湾', '台北', '高雄',
+  '海外', '境外', '出国', '国外', '欧洲', '美洲', '东南亚',
+];
+const GENERIC_KEYWORDS = new Set(['报销', '出差', '住宿', '订购', '预算', '状态']);
+const GENERIC_STEMS = new Set([
+  '报销', '出差', '住宿', '订购', '预算', '状态',
+  '个人', '企业', '公司', '电子', '自动', '差旅', '单据', '费用', '系统', '未写', '待我',
+]);
+const SPECIFIC_SYSTEM_TAGS = new Set(['合思', '北森', '12306']);
 
 @Injectable()
 export class AiAssistantService {
@@ -317,21 +334,25 @@ export class AiAssistantService {
   }
 
   /**
-   * 计算中文与关键词检索重合得分，L2 FAQ 优先于 L3 文档库。
+   * 剔除纯对话填充词（保留提交/审批/报销等业务动词），避免通用问法虚高重合分。
    */
-  private scoreText(query: string, fields: string[]): number {
-    const cleanQuery = query.toLowerCase().replace(/[\s，。？！、：；""''（）()【】]/g, '');
+  private sanitizeQueryText(query: string): string {
+    return query
+      .replace(/请问一下|请问|有哪些|有什么|哪些人|哪些|经过|需要|可以|要求|怎么办|怎么|什么|如何|为什么|一直|吗|呢|呀|吧/g, ' ')
+      .trim();
+  }
+
+  private scoreSingleSegment(segment: string, corpus: string): number {
+    const cleanQuery = segment.toLowerCase().replace(/[\s，。？！、：；""''（）()【】]/g, '');
     if (!cleanQuery) return 0;
-    const corpus = fields.join(' ').toLowerCase();
 
     const tokens = new Set<string>();
-    const words = query
+    const words = segment
       .toLowerCase()
       .split(/[\s,，。？！、：；/]+/)
       .filter((w) => w.length >= 2);
     for (const w of words) tokens.add(w);
 
-    // 2-gram 与 3-gram 切分保证中文短语召回稳定
     for (let i = 0; i < cleanQuery.length - 1; i++) {
       tokens.add(cleanQuery.slice(i, i + 2));
       if (i < cleanQuery.length - 2) {
@@ -344,7 +365,30 @@ export class AiAssistantService {
     for (const tk of tokens) {
       if (corpus.includes(tk)) hits += tk.length >= 3 ? 1.5 : 1;
     }
-    return Math.min(1, Number((hits / Math.max(4, Math.min(tokens.size, 12))).toFixed(3)));
+    return Math.min(1, Number((hits / Math.max(4, Math.min(tokens.size, 24))).toFixed(3)));
+  }
+
+  /**
+   * 计算中文与关键词检索重合得分，支持复合问句按子句取最高相关性，避免子问题被稀释。
+   */
+  private scoreText(query: string, fields: string[]): number {
+    const sanitized = this.sanitizeQueryText(query);
+    if (!sanitized) return 0;
+    const corpus = fields.join(' ').toLowerCase();
+
+    const fullScore = this.scoreSingleSegment(sanitized, corpus);
+    const clauses = sanitized
+      .split(/[？?，,。；;\n]+/)
+      .map((s) => s.trim())
+      .filter((s) => s.length >= 3);
+
+    let maxClauseScore = 0;
+    for (const clause of clauses) {
+      const s = this.scoreSingleSegment(clause, corpus);
+      if (s > maxClauseScore) maxClauseScore = s;
+    }
+
+    return Math.min(1, Number(Math.max(fullScore, maxClauseScore * 0.95).toFixed(3)));
   }
 
   async searchKnowledge(query: string, systemTag?: string) {
@@ -359,24 +403,45 @@ export class AiAssistantService {
       }),
     ]);
 
+    const hasSpecificTargetTag = Boolean(systemTag && SPECIFIC_SYSTEM_TAGS.has(systemTag));
+    const queryLower = query.toLowerCase();
+
+    const calcKeywordBonus = (rawKeywords: string) => {
+      const keywordList = rawKeywords
+        .split(/[,，\s]+/)
+        .map((k) => k.trim().toLowerCase())
+        .filter(Boolean);
+      let bonus = 0;
+      const matchedStems = new Set<string>();
+      for (const kw of keywordList) {
+        if (queryLower.includes(kw)) {
+          bonus += GENERIC_KEYWORDS.has(kw) ? 0.06 : 0.16;
+        } else if (kw.length >= 4) {
+          const stem = kw.slice(0, 2);
+          if (!GENERIC_STEMS.has(stem) && !matchedStems.has(stem) && queryLower.includes(stem)) {
+            matchedStems.add(stem);
+            bonus += 0.18;
+          }
+        }
+      }
+      return Math.min(0.38, bonus);
+    };
+
     const scoredFaqs = faqs
       .map((item) => {
-        const keywordList = item.keywords
-          .split(/[,，\s]+/)
-          .map((k) => k.trim().toLowerCase())
-          .filter(Boolean);
-        const queryLower = query.toLowerCase();
-        const kwHitCount = keywordList.filter((k) => queryLower.includes(k)).length;
-        const baseScore = this.scoreText(query, [
-          item.question,
-          item.keywords,
-          item.systemTag,
-          item.answer,
-        ]);
-        const tagBonus =
-          systemTag && systemTag !== '未知' && item.systemTag === systemTag ? 0.15 : 0;
-        const kwBonus = Math.min(0.45, kwHitCount * 0.22);
-        const score = Math.min(1, Number((baseScore + kwBonus + tagBonus).toFixed(3)));
+        const headerScore = this.scoreText(query, [item.question, item.keywords]);
+        const bodyScore = this.scoreText(query, [item.answer]);
+        const baseScore = 0.7 * headerScore + 0.3 * bodyScore;
+        const kwBonus = calcKeywordBonus(item.keywords);
+        let tagAdjust = 0;
+        if (hasSpecificTargetTag) {
+          if (item.systemTag === systemTag) {
+            tagAdjust = 0.15;
+          } else if (SPECIFIC_SYSTEM_TAGS.has(item.systemTag)) {
+            tagAdjust = -0.38;
+          }
+        }
+        const score = Math.max(0, Math.min(1, Number((baseScore + kwBonus + tagAdjust).toFixed(3))));
         return {
           id: item.id,
           source: 'L2_FAQ',
@@ -388,28 +453,25 @@ export class AiAssistantService {
           score,
         };
       })
-      .filter((x) => x.score >= 0.25)
+      .filter((x) => x.score >= 0.34)
       .sort((a, b) => b.score - a.score || b.priority - a.priority)
       .slice(0, 4);
 
     const scoredDocs = docs
       .map((doc) => {
-        const keywordList = doc.keywords
-          .split(/[,，\s]+/)
-          .map((k) => k.trim().toLowerCase())
-          .filter(Boolean);
-        const queryLower = query.toLowerCase();
-        const kwHitCount = keywordList.filter((k) => queryLower.includes(k)).length;
-        const baseScore = this.scoreText(query, [
-          doc.docTitle,
-          doc.sectionTitle,
-          doc.keywords,
-          doc.content,
-        ]);
-        const tagBonus =
-          systemTag && systemTag !== '未知' && doc.systemTag === systemTag ? 0.12 : 0;
-        const kwBonus = Math.min(0.35, kwHitCount * 0.18);
-        const score = Math.min(1, Number((baseScore + kwBonus + tagBonus).toFixed(3)));
+        const headerScore = this.scoreText(query, [doc.docTitle, doc.sectionTitle, doc.keywords]);
+        const bodyScore = this.scoreText(query, [doc.content]);
+        const baseScore = 0.65 * headerScore + 0.35 * bodyScore;
+        const kwBonus = calcKeywordBonus(doc.keywords);
+        let tagAdjust = 0;
+        if (hasSpecificTargetTag) {
+          if (doc.systemTag === systemTag) {
+            tagAdjust = 0.12;
+          } else if (SPECIFIC_SYSTEM_TAGS.has(doc.systemTag)) {
+            tagAdjust = -0.38;
+          }
+        }
+        const score = Math.max(0, Math.min(1, Number((baseScore + kwBonus + tagAdjust).toFixed(3))));
         return {
           id: doc.id,
           source: 'L3_DOC',
@@ -421,7 +483,7 @@ export class AiAssistantService {
           score,
         };
       })
-      .filter((x) => x.score >= 0.2)
+      .filter((x) => x.score >= 0.24)
       .sort((a, b) => b.score - a.score)
       .slice(0, 4);
 
@@ -440,7 +502,22 @@ export class AiAssistantService {
       throw new NotFoundException('用户不存在');
     }
 
-    const cleanCity = (city || '').replace(/市$/, '');
+    const cleanCity = (city || '').replace(/市$/, '').trim();
+    if (cleanCity && OVERSEAS_KEYWORDS.some((kw) => cleanCity.includes(kw))) {
+      return {
+        found: false,
+        isOverseas: true,
+        cityTier: '境外/港澳台',
+        reason: `系统当前仅维护中国内地差旅标准，暂未收录境外/港澳台地区（${cleanCity}）差标，请联系财务或行政确认境外差标。`,
+        user: {
+          name: user.name,
+          department: user.department,
+          title: user.title,
+          role: user.role,
+        },
+      };
+    }
+
     const cityTier = TIER1_CITIES.some((c) => cleanCity.includes(c))
       ? '一线城市'
       : '二线及其他城市';

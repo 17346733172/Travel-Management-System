@@ -17,6 +17,8 @@ import {
   Loader2,
   ArrowRight,
   PlusCircle,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { aiAssistantApi } from '../api/services';
@@ -27,8 +29,12 @@ import type {
   AiCardItem,
   AiCitationItem,
   AiConversationItem,
+  AiHotelItem,
+  AiItineraryLeg,
+  AiLocalTransitData,
   AiMessageItem,
   AiPrefillPayload,
+  AiTrainItem,
   AiTrainQueryResult,
   AiWeatherData,
 } from '../types';
@@ -54,6 +60,11 @@ export const AiAssistantCard: React.FC = () => {
   const [faqAnswer, setFaqAnswer] = useState('');
   const [faqSystemTag, setFaqSystemTag] = useState('合思');
   const [savingFaq, setSavingFaq] = useState(false);
+  const [expandedAltKeys, setExpandedAltKeys] = useState<Record<string, boolean>>({});
+
+  const toggleAltTrains = (key: string) => {
+    setExpandedAltKeys((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -318,6 +329,196 @@ export const AiAssistantCard: React.FC = () => {
     );
   };
 
+  const renderTrainItemRow = (tr: AiTrainItem, key: React.Key, highlight = false) => (
+    <div
+      key={key}
+      className={`flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-lg px-3 py-2 text-[12.5px] tabular-nums ${
+        highlight ? 'border border-[#DCE6FF] bg-[#F4F8FF]' : 'bg-[#F7F9FC]'
+      }`}
+    >
+      <div className="min-w-0">
+        {highlight && (
+          <span className="mr-1.5 inline-block rounded bg-[#2B62F6] px-1.5 py-0.5 text-[10.5px] font-semibold text-white">
+            推荐
+          </span>
+        )}
+        <span className="font-semibold text-[#2B62F6]">{tr.train_no}</span>
+        <span className="ml-2 text-[#1F2430]">
+          {tr.depart_time} {tr.from_station} → {tr.arrive_time} {tr.to_station}
+        </span>
+        <span className="ml-1.5 text-[12px] text-[#64748B]">({tr.duration})</span>
+      </div>
+      <div className="shrink-0 text-right font-medium">
+        <span className={tr.second_class === '无' ? 'text-amber-600' : 'text-emerald-600'}>
+          二等:{tr.second_class}
+        </span>
+        {tr.second_price && (
+          <span className="ml-1.5 font-semibold text-[#111827]">¥{tr.second_price}</span>
+        )}
+      </div>
+    </div>
+  );
+
+  const renderItineraryLegBox = (
+    directionLabel: string,
+    leg: AiItineraryLeg | null | undefined,
+    toggleKey: string,
+  ) => {
+    if (!leg) return null;
+    const isWindowLimited =
+      leg.status === 'past_date' ||
+      leg.status === 'out_of_range' ||
+      leg.status === 'same_city';
+    const alts = leg.alternatives || [];
+    const isExpanded = Boolean(expandedAltKeys[toggleKey]);
+
+    return (
+      <div className="rounded-lg border border-[#EEF2FA] bg-white p-3 text-[12.5px] text-[#475569]">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-1.5">
+          <span className="flex items-center gap-1.5 font-semibold text-[#1F2430]">
+            <Train className="h-4 w-4 shrink-0 text-blue-500" />
+            <span>
+              {directionLabel}推荐 · {leg.source || '12306 实时车次'}
+            </span>
+          </span>
+          {leg.travel_date && (
+            <span className="text-[12px] text-[#64748B] tabular-nums">{leg.travel_date}</span>
+          )}
+        </div>
+
+        {leg.status === 'ok' && leg.primary ? (
+          <div className="space-y-2">
+            {renderTrainItemRow(leg.primary, 'primary', !leg.all_sold_out)}
+            {((leg.reason_tags && leg.reason_tags.length > 0) || leg.all_sold_out) && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                {leg.all_sold_out && (
+                  <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-medium text-amber-700">
+                    候补参考
+                  </span>
+                )}
+                {leg.reason_tags?.map((tag, ti) => (
+                  <span
+                    key={ti}
+                    className="rounded bg-[#EFF5FF] px-2 py-0.5 text-[11px] font-medium text-[#2B62F6]"
+                  >
+                    {tag}
+                  </span>
+                ))}
+              </div>
+            )}
+            {leg.note && <div className="text-[12px] text-amber-700">{leg.note}</div>}
+
+            {alts.length > 0 && (
+              <div className="pt-0.5">
+                <button
+                  type="button"
+                  onClick={() => toggleAltTrains(toggleKey)}
+                  className="inline-flex items-center gap-1 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1 text-[11.5px] font-medium text-[#475569] transition hover:border-[#2B62F6] hover:text-[#2B62F6]"
+                >
+                  {isExpanded ? (
+                    <>
+                      <ChevronUp className="h-3.5 w-3.5" />
+                      <span>收起备选</span>
+                    </>
+                  ) : (
+                    <>
+                      <ChevronDown className="h-3.5 w-3.5" />
+                      <span>展开备选（其他 {alts.length} 趟）</span>
+                    </>
+                  )}
+                </button>
+                {isExpanded && (
+                  <div className="mt-2 space-y-1.5">
+                    {alts.map((tr, ti) => renderTrainItemRow(tr, `${toggleKey}_${ti}`, false))}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        ) : isWindowLimited ? (
+          <div className="space-y-1 rounded-lg bg-[#F7F9FC] px-3 py-2 text-[12.5px] leading-relaxed">
+            <div className="font-medium text-amber-700">
+              {leg.note || '当前日期暂不支持查询实时车次'}
+            </div>
+          </div>
+        ) : (
+          <div className="leading-relaxed">{leg.note || '请按12306实时车次购票报销'}</div>
+        )}
+      </div>
+    );
+  };
+
+  const renderTransitWeatherRow = (
+    localTransit?: AiLocalTransitData | null,
+    weather?: AiWeatherData | null,
+  ) => {
+    const showTransit = Boolean(localTransit);
+    const showWeather = Boolean(weather);
+    if (!showTransit && !showWeather) return null;
+    return (
+      <div
+        className={`grid grid-cols-1 gap-2 ${
+          showTransit && showWeather ? 'sm:grid-cols-2' : ''
+        }`}
+      >
+        {showTransit && localTransit && (
+          <div className="flex items-start gap-2 rounded-lg border border-[#EEF2FA] bg-white px-3 py-2.5 text-[12.5px] leading-relaxed text-[#475569] tabular-nums">
+            <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
+            <div className="min-w-0">
+              {localTransit.status === 'ok' ? (
+                <>
+                  <div className="font-semibold text-[#1F2430]">
+                    接驳：{localTransit.from_place} → {localTransit.to_place}
+                  </div>
+                  <div className="mt-0.5">
+                    约 {localTransit.distance_km}km · 驾车 {localTransit.duration_min} 分钟
+                    {localTransit.taxi_cost ? ` · 打车约 ¥${localTransit.taxi_cost}` : ''}
+                  </div>
+                </>
+              ) : (
+                <span>{localTransit.reason || '市内接驳待定位'}</span>
+              )}
+            </div>
+          </div>
+        )}
+
+        {showWeather && (
+          <div className="flex items-start gap-2 rounded-lg border border-[#EEF2FA] bg-white px-3 py-2.5 text-[12.5px] leading-relaxed text-[#475569] tabular-nums">
+            <CloudSun className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />
+            <div className="min-w-0 w-full">{renderWeatherContent(weather)}</div>
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  const renderHotelItemCard = (h: AiHotelItem, isRecommended = false) => (
+    <div
+      key={h.id}
+      className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#EEF2FA] bg-white px-3 py-2.5 text-[12.5px]"
+    >
+      <div className="min-w-0">
+        <div className="flex items-center gap-1.5 font-semibold text-[#111827]">
+          {isRecommended && (
+            <span className="rounded bg-[#EFF5FF] px-1.5 py-0.5 text-[10.5px] font-semibold text-[#2B62F6]">
+              推荐
+            </span>
+          )}
+          <span>{h.hotelName}</span>
+        </div>
+        <div className="mt-0.5 text-[12px] text-[#64748B]">
+          {h.roomType} · {h.distanceNote} · {h.breakfastIncluded ? '含早' : '不含早'}
+        </div>
+      </div>
+      <div className="shrink-0 text-right">
+        <div className="text-[13.5px] font-semibold text-[#2B62F6] tabular-nums">
+          ¥{h.corpPrice}/晚
+        </div>
+        <div className="text-[11.5px] text-emerald-600">{h.bookingChannel}</div>
+      </div>
+    </div>
+  );
+
   const renderTrainBox = (directionLabel: string, trainData?: AiTrainQueryResult | null) => {
     if (!trainData) return null;
     const isWindowLimited =
@@ -342,26 +543,7 @@ export const AiAssistantCard: React.FC = () => {
         </div>
         {trainData.status === 'ok' && trainData.items && trainData.items.length > 0 ? (
           <div className="space-y-1.5">
-            {trainData.items.slice(0, 4).map((tr, ti) => (
-              <div
-                key={ti}
-                className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-lg bg-[#F7F9FC] px-3 py-2 text-[12.5px] tabular-nums"
-              >
-                <div className="min-w-0">
-                  <span className="font-semibold text-[#2B62F6]">{tr.train_no}</span>
-                  <span className="ml-2 text-[#1F2430]">
-                    {tr.depart_time} {tr.from_station} → {tr.arrive_time} {tr.to_station}
-                  </span>
-                  <span className="ml-1.5 text-[12px] text-[#64748B]">({tr.duration})</span>
-                </div>
-                <div className="shrink-0 text-right font-medium">
-                  <span className="text-emerald-600">二等:{tr.second_class}</span>
-                  {tr.second_price && (
-                    <span className="ml-1.5 font-semibold text-[#111827]">¥{tr.second_price}</span>
-                  )}
-                </div>
-              </div>
-            ))}
+            {trainData.items.slice(0, 4).map((tr, ti) => renderTrainItemRow(tr, ti, false))}
           </div>
         ) : isWindowLimited ? (
           <div className="space-y-1 rounded-lg bg-[#F7F9FC] px-3 py-2 text-[12.5px] leading-relaxed">
@@ -381,7 +563,7 @@ export const AiAssistantCard: React.FC = () => {
     );
   };
 
-  const renderCard = (card: AiCardItem, idx: number) => {
+  const renderCard = (card: AiCardItem, idx: number, msgKey: string) => {
     if (card.card_type === 'weather') {
       const w = card.data;
       const dateBadge = formatDateBadge(w.start_date, w.end_date);
@@ -411,6 +593,77 @@ export const AiAssistantCard: React.FC = () => {
     if (card.card_type === 'trip_plan') {
       const d = card.data;
       const dateBadge = formatDateBadge(d.start_date, d.end_date);
+      const isItineraryMode =
+        d.view_mode === 'itinerary' && Boolean(d.recommended_itinerary);
+      const rec = d.recommended_itinerary;
+
+      if (isItineraryMode && rec) {
+        const recHotel = rec.accommodation?.recommended || null;
+        const transitData = rec.local_transit ?? d.local_transit;
+        const weatherData = rec.weather ?? d.weather;
+        const showHotelSection =
+          Boolean(d.included_sections?.includes('hotel')) || Boolean(rec.accommodation);
+
+        return (
+          <div
+            key={idx}
+            className="mt-3.5 rounded-xl border border-[#DCE6FF] bg-[#F7FAFF] p-3.5 text-[13px] text-[#1F2430] sm:p-4"
+          >
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex min-w-0 items-center gap-1.5 text-[14px] font-semibold text-[#2B62F6]">
+                <MapPin className="h-4 w-4 shrink-0" />
+                <span className="break-words">{card.title}</span>
+              </div>
+              {dateBadge && (
+                <span className="shrink-0 rounded-lg border border-[#E3ECFF] bg-white px-2.5 py-1 text-[12px] font-medium text-[#475569] tabular-nums">
+                  {dateBadge}
+                </span>
+              )}
+            </div>
+
+            {d.standard && (
+              <div className="mb-2.5 rounded-lg border border-[#EEF2FA] bg-white px-3 py-2.5 text-[12.5px] leading-relaxed text-[#475569] tabular-nums">
+                <span className="font-semibold text-[#1F2430]">差标基准（{d.standard.cityTier}）：</span>
+                铁路：{d.standard.trainSeat} · 航班：{d.standard.flightClass} · 住宿上限 ¥{d.standard.hotelLimit}/晚 · 餐补 ¥{d.standard.mealAllowance}/天
+              </div>
+            )}
+
+            <div className="space-y-2.5">
+              {/* 1. 去程首推车次（备选默认折叠） */}
+              {rec.outbound && renderItineraryLegBox('去程', rec.outbound, `${msgKey}_out`)}
+
+              {/* 2. 市内接驳 */}
+              {transitData && renderTransitWeatherRow(transitData, null)}
+
+              {/* 3. 推荐协议酒店 */}
+              {showHotelSection && (
+                <div className="space-y-1.5">
+                  <div className="flex items-center gap-1.5 text-[12.5px] font-semibold text-[#334155]">
+                    <Hotel className="h-3.5 w-3.5 text-[#2B62F6]" />
+                    <span>推荐协议酒店</span>
+                  </div>
+                  {recHotel ? (
+                    renderHotelItemCard(recHotel, true)
+                  ) : (
+                    <div className="rounded-lg border border-[#EEF2FA] bg-white px-3 py-2 text-[12.5px] text-[#64748B]">
+                      {rec.accommodation?.note ||
+                        '协议酒店库暂未查到该城市直连协议酒店，请按差标在「订购·合思商旅」选择。'}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* 4. 返程安排 */}
+              {rec.return_trip &&
+                renderItineraryLegBox('返程', rec.return_trip, `${msgKey}_ret`)}
+
+              {/* 5. 天气提示 */}
+              {weatherData && renderTransitWeatherRow(null, weatherData)}
+            </div>
+          </div>
+        );
+      }
+
       const showEmptyHotelHint =
         Boolean(d.included_sections?.includes('hotel')) &&
         (!d.hotels || d.hotels.length === 0);
@@ -449,25 +702,7 @@ export const AiAssistantCard: React.FC = () => {
                 <Hotel className="h-3.5 w-3.5 text-[#2B62F6]" />
                 <span>真实协议酒店库推荐</span>
               </div>
-              {d.hotels.slice(0, 2).map((h) => (
-                <div
-                  key={h.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#EEF2FA] bg-white px-3 py-2.5 text-[12.5px]"
-                >
-                  <div className="min-w-0">
-                    <div className="font-semibold text-[#111827]">{h.hotelName}</div>
-                    <div className="mt-0.5 text-[12px] text-[#64748B]">
-                      {h.roomType} · {h.distanceNote} · {h.breakfastIncluded ? '含早' : '不含早'}
-                    </div>
-                  </div>
-                  <div className="shrink-0 text-right">
-                    <div className="text-[13.5px] font-semibold text-[#2B62F6] tabular-nums">
-                      ¥{h.corpPrice}/晚
-                    </div>
-                    <div className="text-[11.5px] text-emerald-600">{h.bookingChannel}</div>
-                  </div>
-                </div>
-              ))}
+              {d.hotels.slice(0, 2).map((h) => renderHotelItemCard(h, false))}
             </div>
           )}
 
@@ -484,41 +719,7 @@ export const AiAssistantCard: React.FC = () => {
               {d.return_train && renderTrainBox('返程', d.return_train)}
 
               {/* 高德市内接驳与实时天气 */}
-              {(showTransit || showWeather) && (
-                <div
-                  className={`grid grid-cols-1 gap-2 ${
-                    showTransit && showWeather ? 'sm:grid-cols-2' : ''
-                  }`}
-                >
-                  {showTransit && d.local_transit && (
-                    <div className="flex items-start gap-2 rounded-lg border border-[#EEF2FA] bg-white px-3 py-2.5 text-[12.5px] leading-relaxed text-[#475569] tabular-nums">
-                      <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
-                      <div className="min-w-0">
-                        {d.local_transit.status === 'ok' ? (
-                          <>
-                            <div className="font-semibold text-[#1F2430]">
-                              接驳：{d.local_transit.from_place} → {d.local_transit.to_place}
-                            </div>
-                            <div className="mt-0.5">
-                              约 {d.local_transit.distance_km}km · 驾车 {d.local_transit.duration_min} 分钟
-                              {d.local_transit.taxi_cost ? ` · 打车约 ¥${d.local_transit.taxi_cost}` : ''}
-                            </div>
-                          </>
-                        ) : (
-                          <span>{d.local_transit.reason || '市内接驳待定位'}</span>
-                        )}
-                      </div>
-                    </div>
-                  )}
-
-                  {showWeather && (
-                    <div className="flex items-start gap-2 rounded-lg border border-[#EEF2FA] bg-white px-3 py-2.5 text-[12.5px] leading-relaxed text-[#475569] tabular-nums">
-                      <CloudSun className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />
-                      <div className="min-w-0 w-full">{renderWeatherContent(d.weather)}</div>
-                    </div>
-                  )}
-                </div>
-              )}
+              {renderTransitWeatherRow(d.local_transit, d.weather)}
             </div>
           )}
         </div>
@@ -755,7 +956,8 @@ export const AiAssistantCard: React.FC = () => {
                       <div className="whitespace-pre-wrap break-words">{m.content}</div>
                     )}
 
-                    {m.role === 'assistant' && m.cards?.map((c, ci) => renderCard(c, ci))}
+                    {m.role === 'assistant' &&
+                      m.cards?.map((c, ci) => renderCard(c, ci, `${m.id}_${ci}`))}
                     {m.role === 'assistant' && renderCitations(m.citations)}
 
                     {m.role === 'assistant' && isAdmin && m.content && !sending && (

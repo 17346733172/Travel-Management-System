@@ -247,6 +247,24 @@ export interface AiPrefillPayload {
   reason: string;
 }
 
+export interface AiTrainItem {
+  train_no: string;
+  from_station: string;
+  to_station: string;
+  depart_time: string;
+  arrive_time: string;
+  duration: string;
+  duration_min?: number;
+  second_class: string;
+  first_class: string;
+  business_class?: string;
+  second_price?: string;
+  first_price?: string;
+  business_price?: string;
+  has_second_ticket?: boolean;
+  is_overnight?: boolean;
+}
+
 export interface AiTrainQueryResult {
   status: string;
   source?: string;
@@ -257,18 +275,55 @@ export interface AiTrainQueryResult {
   reason?: string;
   fallback_hint?: string;
   policy_hint?: string;
-  items?: Array<{
-    train_no: string;
-    from_station: string;
-    to_station: string;
-    depart_time: string;
-    arrive_time: string;
-    duration: string;
-    second_class: string;
-    first_class: string;
-    second_price?: string;
-    first_price?: string;
-  }>;
+  items?: AiTrainItem[];
+}
+
+export interface AiItineraryLeg {
+  status: string;
+  source?: string;
+  travel_date?: string;
+  total_candidates?: number;
+  all_sold_out?: boolean;
+  primary?: AiTrainItem | null;
+  reason_tags?: string[];
+  alternatives?: AiTrainItem[];
+  note?: string;
+  policy_hint?: string;
+}
+
+export interface AiHotelItem {
+  id: string;
+  hotelName: string;
+  area: string;
+  roomType: string;
+  corpPrice: string;
+  breakfastIncluded: boolean;
+  distanceNote: string;
+  bookingChannel: string;
+}
+
+export interface AiLocalTransitData {
+  status: string;
+  source?: string;
+  from_place?: string;
+  to_place?: string;
+  distance_km?: number;
+  duration_min?: number;
+  taxi_cost?: string;
+  reason?: string;
+}
+
+export interface AiRecommendedItinerary {
+  outbound?: AiItineraryLeg | null;
+  local_transit?: AiLocalTransitData | null;
+  accommodation?: {
+    hotel_limit?: string | null;
+    recommended?: AiHotelItem | null;
+    alternatives?: AiHotelItem[];
+    note?: string;
+  } | null;
+  return_trip?: AiItineraryLeg | null;
+  weather?: AiWeatherData | null;
 }
 
 export interface AiWeatherData {
@@ -295,6 +350,7 @@ export interface AiWeatherCardData {
 }
 
 export interface AiTripPlanData {
+  view_mode?: 'itinerary' | 'lookup';
   included_sections?: string[];
   from_city?: string;
   dest_city: string;
@@ -308,29 +364,12 @@ export interface AiTripPlanData {
     hotelLimit: string;
     mealAllowance: string;
   } | null;
-  hotels?: Array<{
-    id: string;
-    hotelName: string;
-    area: string;
-    roomType: string;
-    corpPrice: string;
-    breakfastIncluded: boolean;
-    distanceNote: string;
-    bookingChannel: string;
-  }> | null;
+  hotels?: AiHotelItem[] | null;
   weather?: AiWeatherData | null;
   train?: AiTrainQueryResult | null;
   return_train?: AiTrainQueryResult | null;
-  local_transit?: {
-    status: string;
-    source?: string;
-    from_place?: string;
-    to_place?: string;
-    distance_km?: number;
-    duration_min?: number;
-    taxi_cost?: string;
-    reason?: string;
-  } | null;
+  local_transit?: AiLocalTransitData | null;
+  recommended_itinerary?: AiRecommendedItinerary | null;
 }
 
 export interface AiFinanceSummaryData {

@@ -49,6 +49,7 @@ class RouteDecision(BaseModel):
     system_tag: Optional[str] = None
     from_city: str = ""
     dest_city: str = ""
+    transit_origin: str = ""
     dest_address: str = ""
     start_date: str = ""
     end_date: str = ""

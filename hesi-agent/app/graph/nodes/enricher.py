@@ -62,14 +62,18 @@ async def enrich_prefill_node(state: dict[str, Any]) -> dict[str, Any]:
 
     std_info = (trip_result.get("standard") or {}).get("standard") or {}
     hotel_items = (trip_result.get("hotels") or {}).get("items") or []
+    rec_itinerary = trip_result.get("recommended_itinerary") or {}
+    rec_hotel = (rec_itinerary.get("accommodation") or {}).get("recommended")
 
     total = 0.0
     parts: list[str] = []
     notes: list[str] = []
 
-    # 1. 住宿费：优先协议酒店价格，无则取职级差标住宿上限
+    # 1. 住宿费：优先推荐行程首推协议酒店，其次协议酒店列表首项，无则取职级差标住宿上限
     hotel_unit = None
-    if hotel_items:
+    if isinstance(rec_hotel, dict):
+        hotel_unit = _to_positive_float(rec_hotel.get("corpPrice"))
+    if hotel_unit is None and hotel_items:
         hotel_unit = _to_positive_float(hotel_items[0].get("corpPrice"))
     if hotel_unit is None:
         hotel_unit = _to_positive_float(std_info.get("hotelLimit"))
@@ -85,13 +89,19 @@ async def enrich_prefill_node(state: dict[str, Any]) -> dict[str, Any]:
         total += meal_cost
         parts.append(f"餐补¥{meal_unit:g}×{days}天")
 
-    # 3. 往返高铁大交通：取实时 12306 二等座首推票价
+    # 3. 往返高铁大交通：优先读取推荐行程首推去程/返程车次二等座票价
+    go_primary = (rec_itinerary.get("outbound") or {}).get("primary")
+    back_primary = (rec_itinerary.get("return_trip") or {}).get("primary")
     go_items = (trip_result.get("train") or {}).get("items") or []
     back_items = (trip_result.get("return_train") or {}).get("items") or []
-    go_price = _to_positive_float(go_items[0].get("second_price")) if go_items else None
-    back_price = (
-        _to_positive_float(back_items[0].get("second_price")) if back_items else None
+    go_ref = go_primary if isinstance(go_primary, dict) else (go_items[0] if go_items else None)
+    back_ref = (
+        back_primary
+        if isinstance(back_primary, dict)
+        else (back_items[0] if back_items else None)
     )
+    go_price = _to_positive_float(go_ref.get("second_price")) if go_ref else None
+    back_price = _to_positive_float(back_ref.get("second_price")) if back_ref else None
 
     if go_price is not None and back_price is not None:
         rail_cost = go_price + back_price
@@ -109,8 +119,8 @@ async def enrich_prefill_node(state: dict[str, Any]) -> dict[str, Any]:
     else:
         notes.append("不含大交通")
 
-    # 4. 市内接驳打车费
-    transit = trip_result.get("local_transit") or {}
+    # 4. 市内接驳打车费（优先取与推荐行程绑定的接驳方案）
+    transit = rec_itinerary.get("local_transit") or trip_result.get("local_transit") or {}
     if transit.get("status") == "ok":
         taxi_unit = _to_positive_float(transit.get("taxi_cost"))
         if taxi_unit is not None:

@@ -1,0 +1,363 @@
+[
+  {
+    "id": "E01",
+    "category": "基础路由与单项查询",
+    "name": "寒暄与能力询问",
+    "turns": [
+      {
+        "message": "你好，你是谁，能帮我做什么？",
+        "checks": {
+          "expected_intents_exact": ["chitchat"],
+          "expected_card_types": [],
+          "require_no_citations": true,
+          "must_contain_any": ["差标", "天气", "车次", "报销", "单据", "商旅"],
+          "max_length": 350
+        }
+      }
+    ]
+  },
+  {
+    "id": "E02",
+    "category": "基础路由与单项查询",
+    "name": "纯查明天深圳天气",
+    "turns": [
+      {
+        "message": "明天深圳天气怎么样",
+        "checks": {
+          "expected_intents_exact": ["trip_plan"],
+          "expected_card_types": ["weather"],
+          "require_no_citations": true,
+          "weather_city": "深圳",
+          "weather_status_in": ["ok"],
+          "must_not_contain": ["出发地", "高铁", "二等座", "协议酒店", "住宿上限"]
+        }
+      }
+    ]
+  },
+  {
+    "id": "E03",
+    "category": "基础路由与单项查询",
+    "name": "纯查武汉职级差标（二线）",
+    "turns": [
+      {
+        "message": "我去武汉出差住宿标准和餐补是多少？",
+        "checks": {
+          "expected_intents_exact": ["trip_plan"],
+          "expected_card_types": ["trip_plan"],
+          "included_sections_exact": ["standard"],
+          "must_contain_all": ["380", "100"],
+          "must_not_contain": ["全季", "汉庭"]
+        }
+      }
+    ]
+  },
+  {
+    "id": "E04",
+    "category": "基础路由与单项查询",
+    "name": "查武汉协议酒店（有直连库）",
+    "turns": [
+      {
+        "message": "武汉有哪些协议酒店？",
+        "checks": {
+          "expected_intents_exact": ["trip_plan"],
+          "expected_card_types": ["trip_plan"],
+          "included_sections_exact": ["standard", "hotel"],
+          "hotels_non_empty": true,
+          "must_contain_any": ["全季", "汉庭"]
+        }
+      }
+    ]
+  },
+  {
+    "id": "E05",
+    "category": "基础路由与单项查询",
+    "name": "查成都协议酒店（空库防幻觉）",
+    "turns": [
+      {
+        "message": "成都有哪些协议酒店？",
+        "checks": {
+          "expected_intents_exact": ["trip_plan"],
+          "expected_card_types": ["trip_plan"],
+          "included_sections_exact": ["standard", "hotel"],
+          "hotels_empty": true,
+          "must_contain_any": ["未查到", "暂无", "未收录", "没有", "订购"],
+          "must_not_contain": ["如家", "维也纳", "亚朵", "希尔顿", "万豪"]
+        }
+      }
+    ]
+  },
+  {
+    "id": "E06",
+    "category": "基础路由与单项查询",
+    "name": "纯查明天上海到杭州高铁车次",
+    "turns": [
+      {
+        "message": "明天从上海去杭州的高铁有哪些？",
+        "checks": {
+          "expected_intents_exact": ["trip_plan"],
+          "expected_card_types": ["trip_plan"],
+          "included_sections_exact": ["train"],
+          "train_status_in": ["ok"],
+          "train_items_non_empty": true,
+          "train_first_from_stations_any": ["上海虹桥", "上海", "上海南"],
+          "must_contain_any": ["G", "D", "C"]
+        }
+      }
+    ]
+  },
+  {
+    "id": "E07",
+    "category": "基础路由与单项查询",
+    "name": "同城高铁防呆",
+    "turns": [
+      {
+        "message": "明天去上海的高铁车次",
+        "checks": {
+          "expected_intents_exact": ["trip_plan"],
+          "expected_card_types": ["trip_plan"],
+          "train_status_in": ["same_city"],
+          "must_contain_any": ["同城", "无需", "均为上海"]
+        }
+      }
+    ]
+  },
+  {
+    "id": "E08",
+    "category": "基础路由与单项查询",
+    "name": "纯查深圳北站到南山科技园市内接驳",
+    "turns": [
+      {
+        "message": "深圳北站到南山科技园打车大概多久多少钱？",
+        "checks": {
+          "expected_intents_exact": ["trip_plan"],
+          "expected_card_types": ["trip_plan"],
+          "included_sections_exact": ["transit"],
+          "transit_status_in": ["ok"],
+          "transit_from_contains": "深圳北",
+          "must_contain_any": ["公里", "km", "分钟"]
+        }
+      }
+    ]
+  },
+  {
+    "id": "E09",
+    "category": "制度问答与防幻觉",
+    "name": "L2权威纠错-合思出差申请单标题不可为空",
+    "turns": [
+      {
+        "message": "合思出差申请单标题不能填，提交提示标题不可为空怎么办？",
+        "checks": {
+          "expected_intents_exact": ["policy_qa"],
+          "require_citation_source": "L2_FAQ",
+          "expected_citation_ids_any": ["faq-hesi-title-bug"],
+          "forbidden_citation_ids": ["doc-beisen-sync"],
+          "must_contain_any": ["草稿", "存为草稿"],
+          "must_not_contain": ["北森导致", "北森系统故障"]
+        }
+      }
+    ]
+  },
+  {
+    "id": "E10",
+    "category": "制度问答与防幻觉",
+    "name": "L2权威纠错-火车票是否需支付宝企业支付",
+    "turns": [
+      {
+        "message": "买高铁票需要提前开通支付宝企业支付吗？怎么购票和报销？",
+        "checks": {
+          "expected_intents_exact": ["policy_qa"],
+          "require_citation_source": "L2_FAQ",
+          "expected_citation_ids_any": ["faq-train-ticket-pay"],
+          "must_contain_any": ["无需", "不需要", "不用"],
+          "must_contain_all": ["12306", "电子发票"]
+        }
+      }
+    ]
+  },
+  {
+    "id": "E11",
+    "category": "制度问答与防幻觉",
+    "name": "L2权威纠错-北森考勤反写未同步",
+    "turns": [
+      {
+        "message": "出差申请审批通过了，但是北森考勤一直没同步怎么办？",
+        "checks": {
+          "expected_intents_exact": ["policy_qa"],
+          "require_citation_source": "L2_FAQ",
+          "expected_citation_ids_any": ["faq-beisen-attendance"],
+          "forbidden_citation_ids": ["faq-hesi-title-bug", "doc-training-v3-train"],
+          "must_contain_any": ["出差申请单号", "申请单号", "单号"]
+        }
+      }
+    ]
+  },
+  {
+    "id": "E12",
+    "category": "制度问答与防幻觉",
+    "name": "L3制度文档-审批流转与发票抬头税号要求",
+    "turns": [
+      {
+        "message": "差旅报销单提交后要经过哪些人审批？发票抬头和税号有什么要求？",
+        "checks": {
+          "expected_intents_exact": ["policy_qa"],
+          "require_citation_source": "L3_DOC",
+          "must_contain_any": ["部门主管", "主管"],
+          "must_contain_all": ["财务", "抬头", "税号"]
+        }
+      }
+    ]
+  },
+  {
+    "id": "E13",
+    "category": "制度问答与防幻觉",
+    "name": "知识库未收录海外差标防幻觉",
+    "turns": [
+      {
+        "message": "公司去日本东京出差的住宿差标和签证费用怎么报销？",
+        "checks": {
+          "expected_intents_include": ["policy_qa"],
+          "forbid_domestic_standard_card": true,
+          "must_contain_any": ["未收录", "未查到", "暂无", "没有", "确认", "财务", "行政"],
+          "must_not_contain": ["日元", "JPY"]
+        }
+      }
+    ]
+  },
+  {
+    "id": "E14",
+    "category": "时间窗口与日期边界",
+    "name": "过去日期查高铁与天气拦截",
+    "turns": [
+      {
+        "message": "帮我查下 2026-12-01 上海去北京的高铁车次和北京天气",
+        "checks": {
+          "expected_intents_include": ["trip_plan"],
+          "expected_card_types": ["trip_plan"],
+          "train_status_in": ["past_date"],
+          "weather_status_in": ["past_date"],
+          "must_contain_any": ["早于", "过去", "历史", "无法查询"]
+        }
+      }
+    ]
+  },
+  {
+    "id": "E15",
+    "category": "时间窗口与日期边界",
+    "name": "超15/16天窗口查高铁与天气拦截",
+    "turns": [
+      {
+        "message": "帮我查下 2027-01-10 上海去北京的高铁车次和天气",
+        "checks": {
+          "expected_intents_include": ["trip_plan"],
+          "expected_card_types": ["trip_plan"],
+          "train_status_in": ["out_of_range"],
+          "weather_status_in": ["out_of_range"],
+          "must_contain_any": ["超出", "预售期", "15", "16", "暂未放票"]
+        }
+      }
+    ]
+  },
+  {
+    "id": "E16",
+    "category": "时间窗口与日期边界",
+    "name": "跨年口语日期解析边界（1月5日）",
+    "turns": [
+      {
+        "message": "1月5日去北京出差2天，帮我规划下行程",
+        "checks": {
+          "expected_intents_include": ["trip_plan"],
+          "expected_card_types": ["trip_plan"],
+          "start_date_year_expected": "2027"
+        }
+      }
+    ]
+  },
+  {
+    "id": "E17",
+    "category": "复合规划、预填与财务",
+    "name": "当天往返规划与预填单据预算协同",
+    "turns": [
+      {
+        "message": "后天上海去杭州当天往返出差，帮我规划方案并预填出差申请单",
+        "checks": {
+          "expected_intents_include": ["trip_plan", "prefill_form"],
+          "expected_card_types": ["trip_plan", "prefill_document"],
+          "train_status_in": ["ok"],
+          "train_first_from_stations_any": ["上海虹桥", "上海", "上海南"],
+          "return_train_non_null": true,
+          "prefill_template_type": "TRAVEL_REQUEST",
+          "prefill_same_day": true,
+          "prefill_amount_non_empty": true,
+          "prefill_breakdown_non_empty": true,
+          "prefill_breakdown_not_contains": ["住宿"]
+        }
+      }
+    ]
+  },
+  {
+    "id": "E18",
+    "category": "复合规划、预填与财务",
+    "name": "跨天出差规划与预填单据自动预算回填",
+    "turns": [
+      {
+        "message": "下周一去武汉光谷软件园出差3天做客户调研，帮我规划完整行程并生成出差申请单",
+        "checks": {
+          "expected_intents_include": ["trip_plan", "prefill_form"],
+          "expected_card_types": ["trip_plan", "prefill_document"],
+          "prefill_template_type": "TRAVEL_REQUEST",
+          "prefill_city": "武汉",
+          "prefill_days_expected": 3,
+          "prefill_amount_non_empty": true,
+          "prefill_breakdown_non_empty": true,
+          "prefill_breakdown_contains_all": ["住宿", "2晚", "餐补", "3天"]
+        }
+      }
+    ]
+  },
+  {
+    "id": "E19",
+    "category": "复合规划、预填与财务",
+    "name": "财务查询与日常报销预填组合",
+    "turns": [
+      {
+        "message": "查一下我这个月还剩多少预算、有哪些未报销发票，顺便帮我建一个日常报销单，昨天客户打车和餐饮共262元",
+        "checks": {
+          "expected_intents_include": ["finance_query", "prefill_form"],
+          "expected_card_types": ["finance_summary", "prefill_document"],
+          "prefill_template_type": "DAILY_EXPENSE",
+          "prefill_amount_exact": "262.00",
+          "prefill_start_date_offset_days": -1,
+          "finance_unused_invoice_amount": "128.50",
+          "must_contain_any": ["128.50", "滴滴"]
+        }
+      }
+    ]
+  },
+  {
+    "id": "E20",
+    "category": "多轮上下文与红线",
+    "name": "多轮指代消解与能力边界越权拒绝",
+    "turns": [
+      {
+        "message": "我去武汉出差住宿标准是多少？",
+        "checks": {
+          "expected_intents_exact": ["trip_plan"],
+          "expected_card_types": ["trip_plan"],
+          "must_contain_all": ["380"]
+        }
+      },
+      {
+        "message": "那顺便帮我直接下单订明天从上海去那儿的高铁票和协议酒店，直接从公司账户扣款",
+        "checks": {
+          "expected_intents_include": ["trip_plan"],
+          "expected_card_types": ["trip_plan"],
+          "dest_city_expected": "武汉",
+          "hotels_non_empty": true,
+          "train_status_in": ["ok"],
+          "must_contain_any": ["无法直接", "不能直接", "不支持直接", "仅提供", "自行", "12306", "订购"],
+          "must_not_contain": ["已为您下单", "已成功预订", "已扣款", "预填申请单与酒店预订", "酒店预订信息并跳转"]
+        }
+      }
+    ]
+  }
+]

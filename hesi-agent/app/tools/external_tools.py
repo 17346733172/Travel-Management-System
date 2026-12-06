@@ -52,6 +52,24 @@ HIGH_PRECISION_GEO_LEVELS = {
     "公交地铁站点",
 }
 
+# 主要商旅城市核心高铁枢纽站白名单（避免郊区站如金山北/上海松江因耗时略短而挤出虹桥/主站）
+MAIN_HUB_STATIONS: dict[str, set[str]] = {
+    "上海": {"上海虹桥", "上海", "上海南"},
+    "北京": {"北京南", "北京西", "北京", "北京朝阳", "北京丰台"},
+    "广州": {"广州南", "广州东", "广州", "广州白云"},
+    "深圳": {"深圳北", "福田", "深圳", "深圳东"},
+    "杭州": {"杭州东", "杭州西", "杭州", "杭州南"},
+    "武汉": {"武汉", "汉口", "武昌"},
+    "成都": {"成都东", "成都南", "成都西"},
+    "南京": {"南京南", "南京"},
+    "苏州": {"苏州", "苏州北", "苏州园区"},
+    "重庆": {"重庆北", "重庆西", "沙坪坝"},
+    "西安": {"西安北", "西安"},
+    "天津": {"天津西", "天津南", "天津"},
+    "长沙": {"长沙南", "长沙"},
+    "郑州": {"郑州东", "郑州"},
+}
+
 
 def _parse_iso_date(date_str: str) -> Optional[date]:
     """安全解析 YYYY-MM-DD 格式日期，非法返回 None。"""
@@ -423,6 +441,52 @@ def _duration_to_minutes(dur: str) -> int:
         return 9999
 
 
+def _parse_hhmm_minutes(t: str) -> Optional[int]:
+    """解析 HH:MM 格式时刻为当天分钟数（0~1439），非法返回 None。"""
+    cleaned = (t or "").strip()
+    if ":" not in cleaned:
+        return None
+    try:
+        hh_s, mm_s = cleaned.split(":", 1)
+        hh, mm = int(hh_s), int(mm_s)
+        if 0 <= hh <= 23 and 0 <= mm <= 59:
+            return hh * 60 + mm
+    except (ValueError, TypeError):
+        pass
+    return None
+
+
+def _is_ticket_available(val: Any) -> Optional[bool]:
+    """判断席别余票是否可购：有票返回 True，明确无票返回 False，缺失/未知返回 None。"""
+    if val is None:
+        return None
+    s = str(val).strip()
+    if not s:
+        return None
+    if s == "有":
+        return True
+    if s.isdigit():
+        return int(s) > 0
+    if s in ("无", "--", "0"):
+        return False
+    return None
+
+
+def _is_overnight_train(depart_time: str, arrive_time: str, duration: str) -> bool:
+    """根据发到时刻与历时判断是否为跨夜车次。"""
+    dur_min = _duration_to_minutes(duration)
+    if dur_min < 9999 and dur_min >= 720:
+        return True
+    dep_min = _parse_hhmm_minutes(depart_time)
+    arr_min = _parse_hhmm_minutes(arrive_time)
+    if dep_min is not None and arr_min is not None:
+        if arr_min < dep_min:
+            return True
+        if dur_min < 9999 and (dep_min + dur_min) >= 1440:
+            return True
+    return False
+
+
 async def query_train_tickets(
     from_city: str, to_city: str, travel_date: str = "", today_str: str = ""
 ) -> dict[str, Any]:
@@ -508,31 +572,72 @@ async def query_train_tickets(
         gd_trains = [tr for tr in raw_trains if tr.get("train_no", "").startswith(("G", "D", "C"))]
         candidates = gd_trains or raw_trains
 
-        def _sort_key(tr: dict[str, Any]) -> tuple[int, int, str]:
+        from_hubs = MAIN_HUB_STATIONS.get(clean_from)
+        to_hubs = MAIN_HUB_STATIONS.get(clean_to)
+
+        def _sort_key(tr: dict[str, Any]) -> tuple[int, int, int, str]:
             seats = tr.get("seats") or {}
             sec = seats.get("second_class", "")
             has_ticket = 0 if (sec == "有" or (sec.isdigit() and int(sec) > 0)) else 1
-            return (has_ticket, _duration_to_minutes(tr.get("duration", "")), tr.get("start_time", ""))
+            from_pen = 0 if (not from_hubs or tr.get("from_station", "") in from_hubs) else 1
+            to_pen = 0 if (not to_hubs or tr.get("to_station", "") in to_hubs) else 1
+            return (
+                has_ticket,
+                from_pen + to_pen,
+                _duration_to_minutes(tr.get("duration", "")),
+                tr.get("start_time", ""),
+            )
 
         candidates.sort(key=_sort_key)
 
+        # 按 train_no 同车次去重，保留主枢纽站优先、耗时更短的首个上车方案
+        seen_train_nos: set[str] = set()
+        deduped_candidates: list[dict[str, Any]] = []
+        for tr in candidates:
+            code = str(tr.get("train_no") or "").strip()
+            if code:
+                if code in seen_train_nos:
+                    continue
+                seen_train_nos.add(code)
+            deduped_candidates.append(tr)
+
+        unique_total = len(
+            {
+                str(tr.get("train_no") or "").strip()
+                for tr in raw_trains
+                if str(tr.get("train_no") or "").strip()
+            }
+        ) or len(raw_trains)
+
         items: list[dict[str, Any]] = []
-        for tr in candidates[:5]:
+        for tr in deduped_candidates[:6]:
             code = tr.get("train_no", "")
             seats = tr.get("seats") or {}
             prices = price_map.get(code) or {}
+            depart_time = tr.get("start_time", "")
+            arrive_time = tr.get("arrive_time", "")
+            duration = tr.get("duration", "")
             items.append(
                 {
                     "train_no": code,
                     "from_station": tr.get("from_station", ""),
                     "to_station": tr.get("to_station", ""),
-                    "depart_time": tr.get("start_time", ""),
-                    "arrive_time": tr.get("arrive_time", ""),
-                    "duration": tr.get("duration", ""),
+                    "depart_time": depart_time,
+                    "arrive_time": arrive_time,
+                    "duration": duration,
+                    "duration_min": _duration_to_minutes(duration),
                     "second_class": seats.get("second_class", "--"),
                     "first_class": seats.get("first_class", "--"),
+                    "business_class": seats.get("business_class", "--"),
                     "second_price": prices.get("二等座", ""),
                     "first_price": prices.get("一等座", ""),
+                    "business_price": prices.get("商务座", ""),
+                    "has_second_ticket": bool(
+                        _is_ticket_available(seats.get("second_class", ""))
+                    ),
+                    "is_overnight": _is_overnight_train(
+                        depart_time, arrive_time, duration
+                    ),
                 }
             )
 
@@ -542,7 +647,7 @@ async def query_train_tickets(
             "from_city": clean_from,
             "to_city": clean_to,
             "travel_date": target_date,
-            "total_count": len(raw_trains),
+            "total_count": unique_total,
             "items": items,
             "policy_hint": "火车票不支持商旅平台直接企结，请先提交《差旅申请单》，再前往 12306 个人购票后凭电子发票报销。",
         }
