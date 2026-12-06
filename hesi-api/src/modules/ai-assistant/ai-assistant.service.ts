@@ -29,7 +29,7 @@ const GENERIC_STEMS = new Set([
   '报销', '出差', '住宿', '订购', '预算', '状态',
   '个人', '企业', '公司', '电子', '自动', '差旅', '单据', '费用', '系统', '未写', '待我',
 ]);
-const SPECIFIC_SYSTEM_TAGS = new Set(['合思', '北森', '12306']);
+const SPECIFIC_SYSTEM_TAGS = new Set(['费控', '北森', '12306']);
 
 @Injectable()
 export class AiAssistantService {

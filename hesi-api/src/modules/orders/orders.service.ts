@@ -28,7 +28,7 @@ export class OrdersService {
       data: {
         userId,
         orderType: TravelOrderType.CONSULTATION,
-        title: `合思商旅开通咨询 - ${dto.companyName.trim()}`,
+        title: `企业商旅开通咨询 - ${dto.companyName.trim()}`,
         amount: '0.00',
         status: '顾问跟进中',
         detailJson: {

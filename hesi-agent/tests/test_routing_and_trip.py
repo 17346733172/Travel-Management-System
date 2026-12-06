@@ -387,8 +387,8 @@ class TestRoutingAndTrip(unittest.IsolatedAsyncioTestCase):
                     {"id": "faq-train-ticket-pay", "title": "火车票报销", "content": "12306", "systemTag": "12306", "score": 0.72}
                 ],
                 "docs": [
-                    {"id": "doc-approval-flow", "title": "审批流转", "content": "部门主管->财务", "systemTag": "合思", "score": 0.65},
-                    {"id": "doc-training-v3-reimburse", "title": "发票要求", "content": "税号", "systemTag": "合思", "score": 0.58},
+                    {"id": "doc-approval-flow", "title": "审批流转", "content": "部门主管->财务", "systemTag": "费控", "score": 0.65},
+                    {"id": "doc-training-v3-reimburse", "title": "发票要求", "content": "税号", "systemTag": "费控", "score": 0.58},
                 ],
             }
         )
@@ -546,7 +546,7 @@ class TestRoutingAndTrip(unittest.IsolatedAsyncioTestCase):
                     "corpPrice": "280",
                     "breakfastIncluded": True,
                     "distanceNote": "距桥头镇莲城工业区约 1.2km",
-                    "bookingChannel": "订购·合思商旅（企业直结）",
+                    "bookingChannel": "订购·企业商旅（企业直结）",
                 }
             ],
         }
@@ -639,7 +639,7 @@ class TestRoutingAndTrip(unittest.IsolatedAsyncioTestCase):
             end_date="2026-12-07",
         )
         std_resp = {"found": True, "standard": {"hotelLimit": "500", "mealAllowance": "120", "cityTier": "一线城市", "trainSeat": "高铁二等座", "flightClass": "经济舱"}}
-        hotel_resp = {"city": "杭州", "count": 1, "items": [{"id": "h1", "hotelName": "杭州协议酒店", "area": "西湖区", "roomType": "大床房", "corpPrice": "420", "breakfastIncluded": True, "distanceNote": "近地铁", "bookingChannel": "合思商旅"}]}
+        hotel_resp = {"city": "杭州", "count": 1, "items": [{"id": "h1", "hotelName": "杭州协议酒店", "area": "西湖区", "roomType": "大床房", "corpPrice": "420", "breakfastIncluded": True, "distanceNote": "近地铁", "bookingChannel": "企业商旅"}]}
         weather_resp = {"status": "ok", "casts": [{"date": "2026-12-06", "dayweather": "晴", "nightweather": "晴", "daytemp": "16", "nighttemp": "8"}]}
         go_train = {
             "status": "ok",

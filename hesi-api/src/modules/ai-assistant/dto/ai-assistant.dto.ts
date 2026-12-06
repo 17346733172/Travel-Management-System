@@ -33,7 +33,7 @@ export class CreateFaqDto {
   @MaxLength(4000)
   answer!: string;
 
-  @ApiPropertyOptional({ description: '所属系统标签，如 合思 / 北森 / 12306 / 通用' })
+  @ApiPropertyOptional({ description: '所属系统标签，如 费控 / 北森 / 12306 / 通用' })
   @IsOptional()
   @IsString()
   @MaxLength(50)

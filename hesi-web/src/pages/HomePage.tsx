@@ -154,7 +154,7 @@ export const HomePage: React.FC = () => {
             <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
               <div className="z-10">
                 <div className="flex items-center gap-3">
-                  <h2 className="text-2xl font-bold tracking-tight text-[#2B62F6]">合思商旅</h2>
+                  <h2 className="text-2xl font-bold tracking-tight text-[#2B62F6]">企业商旅</h2>
                   <span className="rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-medium text-[#2B62F6] shadow-xs">
                     消费即合规 · 采购即报销
                   </span>

@@ -291,7 +291,7 @@ def build_recommended_itinerary(
         if is_overseas:
             note = (std_res or {}).get("reason") or "境外地区暂未接入直连协议酒店库。"
         elif not hotel_items:
-            note = "协议酒店库暂未查到该城市直连协议酒店，请按差标在「订购·合思商旅」选择。"
+            note = "协议酒店库暂未查到该城市直连协议酒店，请按差标在「订购·企业商旅」选择。"
         accommodation = {
             "hotel_limit": std_info.get("hotelLimit"),
             "recommended": hotel_items[0] if hotel_items else None,

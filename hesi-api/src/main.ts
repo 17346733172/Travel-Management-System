@@ -28,8 +28,8 @@ async function bootstrap() {
   );
 
   const swaggerConfig = new DocumentBuilder()
-    .setTitle('合思费控报销系统 API')
-    .setDescription('类合思移动端 Web 系统前后端分离后端接口文档（PostgreSQL + Prisma）')
+    .setTitle('费控报销系统 API')
+    .setDescription('企业费控 Web 系统前后端分离后端接口文档（PostgreSQL + Prisma）')
     .setVersion('1.0.0')
     .addBearerAuth()
     .build();

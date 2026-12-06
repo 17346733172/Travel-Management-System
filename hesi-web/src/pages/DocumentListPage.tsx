@@ -61,7 +61,7 @@ export const DocumentListPage: React.FC = () => {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `合思单据台账_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.download = `单据台账_${new Date().toISOString().slice(0, 10)}.csv`;
       a.click();
       URL.revokeObjectURL(url);
       showToast('CSV 导出成功', 'success');

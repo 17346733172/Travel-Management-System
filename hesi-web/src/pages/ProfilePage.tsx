@@ -128,7 +128,7 @@ export const ProfilePage: React.FC = () => {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `合思报销导出_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.download = `报销导出_${new Date().toISOString().slice(0, 10)}.csv`;
       a.click();
       URL.revokeObjectURL(url);
       showToast('已开始下载 CSV 台账文件', 'success');
@@ -453,7 +453,7 @@ export const ProfilePage: React.FC = () => {
             {modal === 'yishang' && (
               <div className="rounded-2xl bg-gradient-to-r from-[#EF4444] to-[#F97316] p-5 text-xs text-white">
                 <div className="flex justify-between">
-                  <span>合思企业易商卡</span>
+                  <span>企业易商卡</span>
                   <span>{overview?.config.yishangCard?.status || '已激活'}</span>
                 </div>
                 <div className="mt-4 text-xl font-semibold tracking-wider">

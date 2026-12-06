@@ -166,7 +166,7 @@ def _rule_based_route(
         "如何报销", "如何申请", "如何填", "如何操作",
         "为什么", "啥情况", "报错", "不能填", "不可为空", "标题",
         "北森", "考勤", "支付宝", "企业支付", "火车票报销", "规范", "制度",
-        "流程", "合思", "协议价", "可以报销", "需要审批", "什么意思",
+        "流程", "费控", "协议价", "可以报销", "需要审批", "什么意思",
     ]
     is_pure_train_query = "train" in trip_needs and not any(
         k in lower for k in ["报销", "制度", "规范", "报错", "怎么", "如何", "为什么", "企业支付"]
@@ -285,8 +285,8 @@ def _rule_based_route(
         system_tag = "北森"
     elif "12306" in text or "火车票" in text:
         system_tag = "12306"
-    elif "合思" in text or "标题" in text:
-        system_tag = "合思"
+    elif "费控" in text or "标题" in text:
+        system_tag = "费控"
 
     reason = ""
     m_reason = re.search(r"(?:去|到|前往)[^\s，,。]{2,8}([^\d，,。]{2,15})", text)

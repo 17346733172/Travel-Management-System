@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import {
   Home,
   BarChart3,
-  Plus,
+  Sparkles,
   ShoppingBag,
   User,
   FileText,
@@ -41,7 +41,7 @@ export const MobileShell: React.FC<MobileShellProps> = ({ children }) => {
   const mainNav = [
     { path: '/', label: '首页工作台', icon: Home },
     { path: '/reports', label: '费用与预算报表', icon: BarChart3 },
-    { path: '/order', label: '订购 · 合思商旅', icon: ShoppingBag },
+    { path: '/order', label: '新建单据', icon: ShoppingBag },
     { path: '/profile', label: '个人中心', icon: User },
   ];
 
@@ -90,7 +90,7 @@ export const MobileShell: React.FC<MobileShellProps> = ({ children }) => {
           </div>
         </div>
 
-        {/* 主按钮：新建单据 */}
+        {/* 主按钮：商旅AI助手 */}
         <div className="px-4 pt-4">
           <button
             type="button"
@@ -100,8 +100,8 @@ export const MobileShell: React.FC<MobileShellProps> = ({ children }) => {
             }}
             className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#2B62F6] py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1E50DB] active:scale-[0.99]"
           >
-            <Plus className="h-4 w-4 stroke-[2.5]" />
-            <span>新建单据</span>
+            <Sparkles className="h-4 w-4" />
+            <span>商旅AI助手</span>
           </button>
         </div>
 
@@ -284,7 +284,7 @@ export const MobileShell: React.FC<MobileShellProps> = ({ children }) => {
           >
             <div className="mb-4 flex items-center justify-between">
               <h2 className="text-base font-semibold text-[#1F2430]">
-                {topModal === 'support' ? '合思企业服务支持' : '系统消息通知'}
+                {topModal === 'support' ? '企业服务支持' : '系统消息通知'}
               </h2>
               <button
                 type="button"
@@ -303,7 +303,7 @@ export const MobileShell: React.FC<MobileShellProps> = ({ children }) => {
                   <p className="mt-1 text-xs font-medium text-[#2B62F6]">服务热线：400-990-2026</p>
                 </div>
                 <div className="rounded-xl border border-gray-100 p-4 text-xs leading-relaxed text-gray-500">
-                  支持咨询范围：发票查重规则配置、多级审批流设置、部门预算管控及合思商旅开通。
+                  支持咨询范围：发票查重规则配置、多级审批流设置、部门预算管控及企业商旅开通。
                 </div>
               </div>
             ) : (

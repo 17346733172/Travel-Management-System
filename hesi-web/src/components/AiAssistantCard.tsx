@@ -19,12 +19,19 @@ import {
   PlusCircle,
   ChevronDown,
   ChevronUp,
+  MessageSquarePlus,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Compass,
+  FileText,
+  ShieldCheck,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { aiAssistantApi } from '../api/services';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useToastStore } from './Toast';
 import { AiMarkdown } from './AiMarkdown';
+import { formatDateShort } from '../utils/money';
 import type {
   AiCardItem,
   AiCitationItem,
@@ -39,6 +46,60 @@ import type {
   AiWeatherData,
 } from '../types';
 
+interface QuickPromptItem {
+  key: string;
+  title: string;
+  desc: string;
+  prompt: string;
+  badge: string;
+  iconBg: string;
+  iconColor: string;
+  Icon: React.FC<{ className?: string }>;
+}
+
+const QUICK_PROMPTS: QuickPromptItem[] = [
+  {
+    key: 'itinerary',
+    title: '智能行程规划',
+    desc: '串联 12306 实时高铁、企业协议酒店与目的地天气',
+    prompt: '下周三从北京去上海出差2天，帮我规划高铁车次、协议酒店和天气',
+    badge: '车次 · 酒店 · 天气',
+    iconBg: 'bg-blue-50',
+    iconColor: 'text-[#2B62F6]',
+    Icon: Compass,
+  },
+  {
+    key: 'prefill',
+    title: '一键预填单据',
+    desc: '一句话起草差旅申请或报销单，自动估算预算并带入表单',
+    prompt: '帮我起草一份下周三去上海出差2天的差旅申请单，预计预算2000元，事由为拜访华东客户',
+    badge: '自动填表 · 预估预算',
+    iconBg: 'bg-indigo-50',
+    iconColor: 'text-indigo-600',
+    Icon: FileText,
+  },
+  {
+    key: 'finance',
+    title: '预算与票夹查询',
+    desc: '实时汇总部门可用预算、未使用发票夹及在途审批单据',
+    prompt: '帮我查一下当前部门剩余预算、未使用发票夹和在途单据',
+    badge: '实时业财数据',
+    iconBg: 'bg-emerald-50',
+    iconColor: 'text-emerald-600',
+    Icon: Wallet,
+  },
+  {
+    key: 'policy',
+    title: '差标制度与截图排错',
+    desc: '查询企业差标报销规范，或上传报错/发票截图智能诊断',
+    prompt: '请问我目前的差旅住宿标准是多少？超标或发票重复报销怎么处理？',
+    badge: '制度库 · 截图诊断',
+    iconBg: 'bg-amber-50',
+    iconColor: 'text-amber-600',
+    Icon: ShieldCheck,
+  },
+];
+
 export const AiAssistantCard: React.FC = () => {
   const navigate = useNavigate();
   const user = useAuthStore((s) => s.user);
@@ -51,14 +112,16 @@ export const AiAssistantCard: React.FC = () => {
   const [sending, setSending] = useState(false);
   const [statusStep, setStatusStep] = useState<string>('');
 
-  const [showHistory, setShowHistory] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [mobileHistoryOpen, setMobileHistoryOpen] = useState(false);
+  const [loadingHistory, setLoadingHistory] = useState(false);
   const [conversations, setConversations] = useState<AiConversationItem[]>([]);
 
   // 管理员纠错入库弹窗
   const [faqModalOpen, setFaqModalOpen] = useState(false);
   const [faqQuestion, setFaqQuestion] = useState('');
   const [faqAnswer, setFaqAnswer] = useState('');
-  const [faqSystemTag, setFaqSystemTag] = useState('合思');
+  const [faqSystemTag, setFaqSystemTag] = useState('费控');
   const [savingFaq, setSavingFaq] = useState(false);
   const [expandedAltKeys, setExpandedAltKeys] = useState<Record<string, boolean>>({});
 
@@ -68,8 +131,25 @@ export const AiAssistantCard: React.FC = () => {
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const isAdmin = user?.role === 'MANAGER' || user?.role === 'FINANCE';
+
+  const loadHistoryList = async () => {
+    setLoadingHistory(true);
+    try {
+      const list = await aiAssistantApi.listConversations();
+      setConversations(list);
+    } catch {
+      // ignore
+    } finally {
+      setLoadingHistory(false);
+    }
+  };
+
+  useEffect(() => {
+    loadHistoryList();
+  }, []);
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -77,22 +157,16 @@ export const AiAssistantCard: React.FC = () => {
     }
   }, [messages, statusStep]);
 
-  const loadHistoryList = async () => {
-    try {
-      const list = await aiAssistantApi.listConversations();
-      setConversations(list);
-    } catch {
-      // ignore
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    if (!input) {
+      el.style.height = 'auto';
+      return;
     }
-  };
-
-  const handleToggleHistory = () => {
-    const next = !showHistory;
-    setShowHistory(next);
-    if (next) {
-      loadHistoryList();
-    }
-  };
+    el.style.height = 'auto';
+    el.style.height = `${Math.min(el.scrollHeight, 140)}px`;
+  }, [input]);
 
   const handleSelectConversation = async (id: string) => {
     try {
@@ -109,7 +183,7 @@ export const AiAssistantCard: React.FC = () => {
           createdAt: m.createdAt,
         })),
       );
-      setShowHistory(false);
+      setMobileHistoryOpen(false);
     } catch (err) {
       showToast((err as Error).message, 'error');
     }
@@ -130,25 +204,45 @@ export const AiAssistantCard: React.FC = () => {
     }
   };
 
+  const appendImageFiles = (files: File[]) => {
+    if (files.length === 0) return;
+    files.slice(0, 2).forEach((file) => {
+      if (file.size > 4 * 1024 * 1024) {
+        showToast('单张截图请控制在 4MB 以内', 'error');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (typeof reader.result === 'string') {
+          setPendingImages((prev) => [...prev.slice(0, 1), reader.result as string]);
+        }
+      };
+      reader.readAsDataURL(file);
+    });
+  };
+
   const handleImagePick = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (!files || files.length === 0) return;
-    Array.from(files)
-      .slice(0, 2)
-      .forEach((file) => {
-        if (file.size > 4 * 1024 * 1024) {
-          showToast('单张截图请控制在 4MB 以内', 'error');
-          return;
-        }
-        const reader = new FileReader();
-        reader.onload = () => {
-          if (typeof reader.result === 'string') {
-            setPendingImages((prev) => [...prev.slice(0, 1), reader.result as string]);
-          }
-        };
-        reader.readAsDataURL(file);
-      });
+    appendImageFiles(Array.from(files));
     e.target.value = '';
+  };
+
+  const handlePaste = (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
+    const items = e.clipboardData?.items;
+    if (!items) return;
+    const imageFiles: File[] = [];
+    for (let i = 0; i < items.length; i++) {
+      const item = items[i];
+      if (item.type.startsWith('image/')) {
+        const file = item.getAsFile();
+        if (file) imageFiles.push(file);
+      }
+    }
+    if (imageFiles.length > 0) {
+      e.preventDefault();
+      appendImageFiles(imageFiles);
+    }
   };
 
   const handleSend = async (customText?: string) => {
@@ -158,7 +252,7 @@ export const AiAssistantCard: React.FC = () => {
     const finalMsg = text || '请帮我分析这张截图中的问题';
     const imagesToSend = [...pendingImages];
 
-    setShowHistory(false);
+    setMobileHistoryOpen(false);
     if (!customText) setInput('');
     setPendingImages([]);
     setSending(true);
@@ -232,6 +326,7 @@ export const AiAssistantCard: React.FC = () => {
     } finally {
       setSending(false);
       setStatusStep('');
+      loadHistoryList();
     }
   };
 
@@ -253,7 +348,7 @@ export const AiAssistantCard: React.FC = () => {
     }
     setFaqQuestion(defaultQ);
     setFaqAnswer(messages[assistantIndex]?.content || '');
-    setFaqSystemTag('合思');
+    setFaqSystemTag('费控');
     setFaqModalOpen(true);
   };
 
@@ -280,8 +375,9 @@ export const AiAssistantCard: React.FC = () => {
   const handleNewChat = () => {
     setConversationId(undefined);
     setMessages([]);
-    setShowHistory(false);
     setStatusStep('');
+    setMobileHistoryOpen(false);
+    textareaRef.current?.focus();
   };
 
   const formatDateBadge = (startDate?: string, endDate?: string) => {
@@ -647,7 +743,7 @@ export const AiAssistantCard: React.FC = () => {
                   ) : (
                     <div className="rounded-lg border border-[#EEF2FA] bg-white px-3 py-2 text-[12.5px] text-[#64748B]">
                       {rec.accommodation?.note ||
-                        '协议酒店库暂未查到该城市直连协议酒店，请按差标在「订购·合思商旅」选择。'}
+                        '协议酒店库暂未查到该城市直连协议酒店，请按差标在「订购·企业商旅」选择。'}
                     </div>
                   )}
                 </div>
@@ -708,7 +804,7 @@ export const AiAssistantCard: React.FC = () => {
 
           {showEmptyHotelHint && (
             <div className="mb-2.5 rounded-lg border border-[#EEF2FA] bg-white px-3 py-2 text-[12.5px] text-[#64748B]">
-              协议酒店库暂未查到该城市直连协议酒店，请按差标在「订购·合思商旅」选择。
+              协议酒店库暂未查到该城市直连协议酒店，请按差标在「订购·企业商旅」选择。
             </div>
           )}
 
@@ -826,8 +922,8 @@ export const AiAssistantCard: React.FC = () => {
             key={c.id}
             className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11.5px] font-medium ${
               c.source === 'L2_FAQ'
-                ? 'bg-amber-50 text-amber-700 border border-amber-200'
-                : 'bg-blue-50 text-[#2B62F6] border border-blue-100'
+                ? 'border border-amber-200 bg-amber-50 text-amber-700'
+                : 'border border-blue-100 bg-blue-50 text-[#2B62F6]'
             }`}
           >
             <BookOpenCheck className="h-3.5 w-3.5" />
@@ -838,219 +934,422 @@ export const AiAssistantCard: React.FC = () => {
     );
   };
 
-  return (
-    <section
-      aria-label="AI 助手"
-      className="mb-5 rounded-2xl border border-[#DCE6FF] bg-gradient-to-r from-[#F4F8FF] via-white to-[#F7F9FF] p-4 shadow-[0_2px_10px_rgba(15,23,42,0.03)] sm:p-5"
-    >
-      {/* 头部标题与操作条 */}
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#2B62F6] text-white shadow-xs">
-            <Sparkles className="h-4 w-4" />
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h2 className="text-[15px] font-semibold text-[#111827]">商旅 AI 助手</h2>
-            </div>
-            <p className="text-[12px] text-[#64748B]">
-              自动关联 {user?.name || '当前员工'}（{user?.department || '部门'} · {user?.title || '员工'}）差标与预算
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={handleNewChat}
-            title="新建对话"
-            className="inline-flex items-center gap-1 rounded-lg border border-gray-200 bg-white px-2.5 py-1 text-[11px] text-gray-600 hover:border-[#2B62F6] hover:text-[#2B62F6]"
-          >
-            <PlusCircle className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">新对话</span>
-          </button>
-          <button
-            type="button"
-            onClick={handleToggleHistory}
-            title="历史对话"
-            className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] ${
-              showHistory
-                ? 'border-[#2B62F6] bg-[#EFF5FF] text-[#2B62F6]'
-                : 'border-gray-200 bg-white text-gray-600 hover:border-[#2B62F6]'
-            }`}
-          >
-            <History className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">历史</span>
-          </button>
-        </div>
+  const renderHistorySidebar = () => (
+    <div className="flex h-full flex-col justify-between">
+      {/* 顶部新建对话按钮 */}
+      <div className="border-b border-[#EEF2F7] p-3.5">
+        <button
+          type="button"
+          onClick={handleNewChat}
+          className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#DCE6FF] bg-white px-3.5 py-2.5 text-[13px] font-semibold text-[#2B62F6] shadow-xs transition hover:border-[#2B62F6] hover:bg-[#EFF5FF]"
+        >
+          <MessageSquarePlus className="h-4 w-4" />
+          <span>开启新对话</span>
+        </button>
       </div>
 
-      {/* 历史会话面板 */}
-      {showHistory && (
-        <div className="mt-3 rounded-xl border border-[#DCE6FF] bg-white p-3">
-          <div className="mb-2 text-xs font-semibold text-gray-700">近期对话记录</div>
-          {conversations.length === 0 ? (
-            <div className="py-2 text-xs text-gray-400">暂无历史对话记录</div>
-          ) : (
-            <div className="max-h-40 space-y-1.5 overflow-y-auto">
-              {conversations.map((c) => (
+      {/* 历史会话列表 */}
+      <div className="ai-scrollbar flex-1 overflow-y-auto px-3 py-3">
+        <div className="mb-2 flex items-center justify-between px-2 text-[11px] font-medium text-[#94A3B8]">
+          <span>近期对话（{conversations.length}）</span>
+          {loadingHistory && <Loader2 className="h-3 w-3 animate-spin text-[#2B62F6]" />}
+        </div>
+
+        {!loadingHistory && conversations.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-[#E2E8F0] bg-white/60 px-3 py-6 text-center text-xs text-[#94A3B8]">
+            暂无历史会话
+            <div className="mt-1 text-[11px] text-[#CBD5E1]">发送问题后将自动保存</div>
+          </div>
+        ) : (
+          <div className="space-y-1">
+            {conversations.map((c) => {
+              const active = conversationId === c.id;
+              return (
                 <div
                   key={c.id}
                   onClick={() => handleSelectConversation(c.id)}
-                  className="flex cursor-pointer items-center justify-between rounded-lg bg-[#F8FAFF] px-3 py-2 text-xs hover:bg-[#EFF5FF]"
+                  className={`group flex cursor-pointer items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-[12.5px] transition ${
+                    active
+                      ? 'bg-[#EEF4FF] font-semibold text-[#2B62F6]'
+                      : 'text-[#475569] hover:bg-white hover:text-[#1F2430]'
+                  }`}
                 >
-                  <span className="truncate font-medium text-[#1F2430]">{c.title}</span>
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate">{c.title || '未命名对话'}</div>
+                    <div className="mt-0.5 text-[10.5px] font-normal text-[#94A3B8] tabular-nums">
+                      {formatDateShort(c.updatedAt || c.createdAt).slice(5)}
+                    </div>
+                  </div>
                   <button
                     type="button"
                     onClick={(e) => handleDeleteConversation(e, c.id)}
-                    className="ml-2 text-gray-400 hover:text-rose-500"
+                    title="删除对话"
+                    className="shrink-0 rounded-md p-1 text-[#94A3B8] opacity-0 transition hover:bg-rose-50 hover:text-rose-500 group-hover:opacity-100"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
                 </div>
-              ))}
-            </div>
-          )}
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* 底部员工上下文卡与快捷跳转 */}
+      <div className="space-y-2.5 border-t border-[#EEF2F7] bg-white/70 p-3.5">
+        <div className="rounded-xl border border-[#EAEFF6] bg-white p-3 text-xs">
+          <div className="flex items-center gap-2">
+            <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-500" />
+            <span className="truncate font-semibold text-[#1F2430]">
+              {user?.name || '当前员工'}
+            </span>
+            {isAdmin && (
+              <span className="shrink-0 rounded bg-[#EFF5FF] px-1.5 py-0.5 text-[10px] font-medium text-[#2B62F6]">
+                管理员
+              </span>
+            )}
+          </div>
+          <div className="mt-1 truncate text-[11px] text-[#64748B]">
+            {user?.department || '部门'} · {user?.title || '员工'}
+          </div>
+          <div className="mt-1 text-[10.5px] text-[#94A3B8]">
+            {isAdmin ? '已关联差标预算 · 支持纠错入库' : '已自动关联个人差标与部门预算'}
+          </div>
         </div>
+
+        <button
+          type="button"
+          onClick={() => navigate('/order')}
+          className="flex w-full items-center justify-between rounded-xl border border-[#EAEFF6] bg-white px-3 py-2 text-xs font-medium text-[#475569] transition hover:border-[#2B62F6] hover:text-[#2B62F6]"
+        >
+          <span>前往新建单据</span>
+          <ArrowRight className="h-3.5 w-3.5" />
+        </button>
+      </div>
+    </div>
+  );
+
+  return (
+    <section
+      aria-label="商旅 AI 助手"
+      className="flex h-full w-full overflow-hidden rounded-2xl border border-[#E4EAF5] bg-white shadow-[0_4px_24px_rgba(15,23,42,0.05)]"
+    >
+      {/* 桌面端常驻历史会话侧栏 */}
+      {sidebarOpen && (
+        <aside className="hidden h-full w-[260px] shrink-0 flex-col border-r border-[#EEF2F7] bg-[#F8FAFD] lg:flex">
+          {renderHistorySidebar()}
+        </aside>
       )}
 
-      {/* 对话展开内容区 */}
-      {(messages.length > 0 || Boolean(statusStep)) && (
-        <div className="mt-3.5 rounded-2xl border border-[#E2EBFF] bg-[#FAFBFD] p-3.5 sm:p-4">
-          {messages.length > 0 && (
-            <div
-              ref={scrollRef}
-              className="ai-scrollbar max-h-[540px] space-y-4 overflow-y-auto pr-1.5"
-            >
-              {messages.map((m, idx) => (
-                <div
-                  key={m.id}
-                  className={`flex flex-col ${m.role === 'user' ? 'items-end' : 'items-start'}`}
-                >
-                  <div
-                    className={`min-w-0 break-words ${
-                      m.role === 'user'
-                        ? 'max-w-[88%] rounded-2xl rounded-tr-md bg-[#2B62F6] px-4 py-2.5 text-[13.5px] leading-[1.65] text-white shadow-[0_2px_8px_rgba(43,98,246,0.18)] sm:text-[14px]'
-                        : 'w-full rounded-2xl rounded-tl-md border border-[#E6ECF8] bg-white px-4 py-3.5 text-[13.5px] leading-[1.75] text-[#263042] shadow-[0_2px_10px_rgba(15,23,42,0.03)] sm:max-w-[96%] sm:px-5 sm:py-4 sm:text-[14px]'
-                    }`}
-                  >
-                    {m.images && m.images.length > 0 && (
-                      <div className="mb-2.5 flex flex-wrap gap-2">
-                        {m.images.map((img, i) => (
-                          <img
-                            key={i}
-                            src={img}
-                            alt="上传截图"
-                            className="max-h-28 rounded-lg border border-white/30 object-contain"
-                          />
-                        ))}
-                      </div>
-                    )}
-                    {m.role === 'assistant' ? (
-                      m.content ? (
-                        <AiMarkdown content={m.content} />
-                      ) : sending ? (
-                        <div className="text-[13px] text-[#64748B]">思考整理中...</div>
-                      ) : null
-                    ) : (
-                      <div className="whitespace-pre-wrap break-words">{m.content}</div>
-                    )}
-
-                    {m.role === 'assistant' &&
-                      m.cards?.map((c, ci) => renderCard(c, ci, `${m.id}_${ci}`))}
-                    {m.role === 'assistant' && renderCitations(m.citations)}
-
-                    {m.role === 'assistant' && isAdmin && m.content && !sending && (
-                      <div className="mt-3 flex justify-end border-t border-gray-200/70 pt-2">
-                        <button
-                          type="button"
-                          onClick={() => handleOpenFaqModal(idx)}
-                          className="inline-flex items-center gap-1 text-[12px] font-medium text-[#2B62F6] hover:underline"
-                        >
-                          <Edit3 className="h-3.5 w-3.5" />
-                          <span>纠正并入库（管理员）</span>
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {/* 静默工具执行进度条 */}
-          {statusStep && (
-            <div
-              className={`${messages.length > 0 ? 'mt-2.5 ' : ''}flex items-center gap-2 rounded-lg bg-[#F1F5FA] px-3.5 py-2 text-[12.5px] text-[#64748B]`}
-            >
-              <Loader2 className="h-3.5 w-3.5 animate-spin text-[#2B62F6]" />
-              <span>{statusStep}</span>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* 待上传图片预览 */}
-      {pendingImages.length > 0 && (
-        <div className="mt-2.5 flex flex-wrap gap-2">
-          {pendingImages.map((img, i) => (
-            <div key={i} className="relative">
-              <img
-                src={img}
-                alt="待发送截图"
-                className="h-14 w-14 rounded-lg border border-[#DCE6FF] object-cover"
-              />
+      {/* 移动端历史会话抽屉 */}
+      {mobileHistoryOpen && (
+        <div
+          className="fixed inset-0 z-50 flex bg-black/40 lg:hidden"
+          onClick={() => setMobileHistoryOpen(false)}
+        >
+          <aside
+            className="flex h-full w-[272px] flex-col bg-[#F8FAFD] shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-[#EEF2F7] px-4 py-3">
+              <span className="text-sm font-semibold text-[#1F2430]">历史对话</span>
               <button
                 type="button"
-                onClick={() => setPendingImages((prev) => prev.filter((_, idx) => idx !== i))}
-                className="absolute -right-1.5 -top-1.5 rounded-full bg-gray-800 p-0.5 text-white"
+                onClick={() => setMobileHistoryOpen(false)}
+                className="rounded-lg p-1 text-gray-400 hover:bg-gray-100"
               >
-                <X className="h-3 w-3" />
+                <X className="h-4 w-4" />
               </button>
             </div>
-          ))}
+            <div className="flex-1 overflow-hidden">{renderHistorySidebar()}</div>
+          </aside>
         </div>
       )}
 
-      {/* 一行式输入框 */}
-      <div className="mt-3 flex items-center gap-2 rounded-xl border border-[#D6E2FF] bg-white px-3 py-2 focus-within:border-[#2B62F6]">
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="image/*"
-          className="hidden"
-          onChange={handleImagePick}
-        />
-        <button
-          type="button"
-          onClick={() => fileInputRef.current?.click()}
-          title="上传报错截图或票据"
-          className="rounded-lg p-1.5 text-gray-400 transition hover:bg-gray-100 hover:text-[#2B62F6]"
+      {/* 右侧主对话工作区 */}
+      <div className="flex min-w-0 flex-1 flex-col bg-gradient-to-b from-[#FAFBFD] via-white to-[#FAFBFD]">
+        {/* 精简顶栏 */}
+        <header className="flex h-14 shrink-0 items-center justify-between border-b border-[#EEF2F7] bg-white/90 px-4 sm:px-5">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => setSidebarOpen((v) => !v)}
+              title={sidebarOpen ? '收起历史栏' : '展开历史栏'}
+              className="hidden h-8 w-8 items-center justify-center rounded-lg text-[#64748B] transition hover:bg-[#F1F5F9] hover:text-[#1F2430] lg:flex"
+            >
+              {sidebarOpen ? (
+                <PanelLeftClose className="h-4 w-4" />
+              ) : (
+                <PanelLeftOpen className="h-4 w-4" />
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setMobileHistoryOpen(true)}
+              title="历史对话"
+              className="flex h-8 w-8 items-center justify-center rounded-lg text-[#64748B] transition hover:bg-[#F1F5F9] hover:text-[#1F2430] lg:hidden"
+            >
+              <History className="h-4 w-4" />
+            </button>
+
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#2B62F6] to-[#4F7FFF] text-white shadow-xs">
+              <Sparkles className="h-4 w-4" />
+            </div>
+
+            <div className="flex min-w-0 items-center gap-2">
+              <h1 className="truncate text-[15px] font-semibold text-[#111827]">商旅 AI 助手</h1>
+              <span className="hidden rounded-full border border-[#DCE6FF] bg-[#F4F8FF] px-2.5 py-0.5 text-[11px] font-medium text-[#2B62F6] sm:inline-block">
+                已关联差标 · 12306 · 协议酒店
+              </span>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            {messages.length > 0 && (
+              <button
+                type="button"
+                onClick={handleNewChat}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-white px-2.5 py-1.5 text-xs font-medium text-[#475569] transition hover:border-[#2B62F6] hover:text-[#2B62F6]"
+              >
+                <PlusCircle className="h-3.5 w-3.5" />
+                <span>新对话</span>
+              </button>
+            )}
+          </div>
+        </header>
+
+        {/* 中间内容区：空态欢迎页 / 对话流 */}
+        <div
+          ref={scrollRef}
+          className="ai-scrollbar flex-1 overflow-y-auto px-4 py-6 sm:px-6"
         >
-          <ImagePlus className="h-4 w-4" />
-        </button>
-        <input
-          type="text"
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && !e.shiftKey) {
-              e.preventDefault();
-              handleSend();
-            }
-          }}
-          placeholder="问制度规范、传报错截图，或说“下周三去上海出差2天预算2000”..."
-          className="flex-1 bg-transparent text-xs text-[#1F2430] placeholder:text-gray-400 outline-none sm:text-sm"
-        />
-        <button
-          type="button"
-          disabled={sending || (!input.trim() && pendingImages.length === 0)}
-          onClick={() => handleSend()}
-          className="inline-flex items-center gap-1 rounded-lg bg-[#2B62F6] px-3.5 py-1.5 text-xs font-medium text-white transition hover:bg-[#1E50DB] disabled:opacity-50"
-        >
-          {sending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
-          <span>发送</span>
-        </button>
+          {messages.length === 0 && !statusStep ? (
+            <div className="mx-auto flex min-h-full max-w-3xl flex-col justify-center py-4">
+              {/* 欢迎头 */}
+              <div className="mb-8 text-center">
+                <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-[#2B62F6] to-[#5B86FF] text-white shadow-[0_8px_24px_rgba(43,98,246,0.28)]">
+                  <Sparkles className="h-7 w-7" />
+                </div>
+                <h2 className="text-xl font-bold tracking-tight text-[#111827] sm:text-2xl">
+                  你好，{user?.name || '同事'}！我是商旅 AI 助手
+                </h2>
+                <p className="mx-auto mt-2 max-w-xl text-sm leading-relaxed text-[#64748B]">
+                  已自动关联你在 <span className="font-medium text-[#334155]">{user?.department || '部门'} · {user?.title || '员工'}</span> 的差标与预算体系，可随时为你规划行程、预填单据、查询业财数据或诊断问题。
+                </p>
+
+                <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+                  {['12306 实时车次', '企业协议酒店', '预算与票夹查询', '截图报错诊断'].map((tag) => (
+                    <span
+                      key={tag}
+                      className="rounded-full border border-[#E6ECF8] bg-white px-3 py-1 text-[11.5px] font-medium text-[#475569] shadow-[0_1px_4px_rgba(15,23,42,0.03)]"
+                    >
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              {/* 2×2 场景快捷指令卡片 */}
+              <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+                {QUICK_PROMPTS.map((item) => {
+                  const Icon = item.Icon;
+                  return (
+                    <button
+                      key={item.key}
+                      type="button"
+                      onClick={() => handleSend(item.prompt)}
+                      className="group flex flex-col justify-between rounded-2xl border border-[#E6ECF8] bg-white p-4 text-left shadow-[0_2px_10px_rgba(15,23,42,0.03)] transition hover:-translate-y-0.5 hover:border-[#2B62F6]/60 hover:shadow-[0_6px_20px_rgba(43,98,246,0.08)]"
+                    >
+                      <div>
+                        <div className="mb-2.5 flex items-center justify-between">
+                          <div className="flex items-center gap-2.5">
+                            <div
+                              className={`flex h-9 w-9 items-center justify-center rounded-xl ${item.iconBg} ${item.iconColor}`}
+                            >
+                              <Icon className="h-[18px] w-[18px]" />
+                            </div>
+                            <span className="text-sm font-semibold text-[#111827]">
+                              {item.title}
+                            </span>
+                          </div>
+                          <span className="rounded-md bg-[#F4F7FC] px-2 py-0.5 text-[10.5px] font-medium text-[#64748B]">
+                            {item.badge}
+                          </span>
+                        </div>
+                        <p className="text-xs leading-relaxed text-[#64748B]">{item.desc}</p>
+                      </div>
+
+                      <div className="mt-3 flex items-center justify-between gap-2 border-t border-[#F1F5F9] pt-2.5 text-[11.5px] text-[#2B62F6]">
+                        <span className="truncate font-medium">“{item.prompt}”</span>
+                        <ArrowRight className="h-3.5 w-3.5 shrink-0 transition-transform group-hover:translate-x-0.5" />
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ) : (
+            <div className="mx-auto max-w-3xl space-y-5">
+              {messages.map((m, idx) => {
+                const isLastAssistant = idx === messages.length - 1 && m.role === 'assistant';
+                return (
+                  <div
+                    key={m.id}
+                    className={`flex ${m.role === 'user' ? 'justify-end' : 'items-start gap-3'}`}
+                  >
+                    {m.role === 'assistant' && (
+                      <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#2B62F6] to-[#4F7FFF] text-white shadow-xs">
+                        <Sparkles className="h-4 w-4" />
+                      </div>
+                    )}
+
+                    <div
+                      className={`min-w-0 break-words ${
+                        m.role === 'user'
+                          ? 'max-w-[85%] rounded-2xl rounded-tr-md bg-gradient-to-r from-[#2B62F6] to-[#3B71FF] px-4 py-2.5 text-[13.5px] leading-[1.65] text-white shadow-[0_2px_10px_rgba(43,98,246,0.2)] sm:text-[14px]'
+                          : 'flex-1 rounded-2xl rounded-tl-md border border-[#E6ECF8] bg-white px-4 py-3.5 text-[13.5px] leading-[1.75] text-[#263042] shadow-[0_2px_10px_rgba(15,23,42,0.03)] sm:px-5 sm:py-4 sm:text-[14px]'
+                      }`}
+                    >
+                      {m.images && m.images.length > 0 && (
+                        <div className="mb-2.5 flex flex-wrap gap-2">
+                          {m.images.map((img, i) => (
+                            <img
+                              key={i}
+                              src={img}
+                              alt="上传截图"
+                              className="max-h-32 rounded-lg border border-white/30 object-contain"
+                            />
+                          ))}
+                        </div>
+                      )}
+
+                      {m.role === 'assistant' ? (
+                        m.content ? (
+                          <AiMarkdown content={m.content} />
+                        ) : sending ? (
+                          <div className="flex items-center gap-2 text-[13px] text-[#64748B]">
+                            <Loader2 className="h-3.5 w-3.5 animate-spin text-[#2B62F6]" />
+                            <span>{statusStep || '思考整理中...'}</span>
+                          </div>
+                        ) : null
+                      ) : (
+                        <div className="whitespace-pre-wrap break-words">{m.content}</div>
+                      )}
+
+                      {m.role === 'assistant' &&
+                        m.cards?.map((c, ci) => renderCard(c, ci, `${m.id}_${ci}`))}
+                      {m.role === 'assistant' && renderCitations(m.citations)}
+
+                      {m.role === 'assistant' && isLastAssistant && Boolean(m.content) && Boolean(statusStep) && (
+                        <div className="mt-3 flex items-center gap-2 rounded-lg bg-[#F1F5FA] px-3 py-1.5 text-[12px] text-[#64748B]">
+                          <Loader2 className="h-3.5 w-3.5 animate-spin text-[#2B62F6]" />
+                          <span>{statusStep}</span>
+                        </div>
+                      )}
+
+                      {m.role === 'assistant' && isAdmin && m.content && !sending && (
+                        <div className="mt-3 flex justify-end border-t border-gray-200/70 pt-2">
+                          <button
+                            type="button"
+                            onClick={() => handleOpenFaqModal(idx)}
+                            className="inline-flex items-center gap-1 text-[12px] font-medium text-[#2B62F6] hover:underline"
+                          >
+                            <Edit3 className="h-3.5 w-3.5" />
+                            <span>纠正并入库（管理员）</span>
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        {/* 底部固定多行输入台 */}
+        <div className="shrink-0 border-t border-[#EEF2F7] bg-white/95 px-4 py-3.5 sm:px-6">
+          <div className="mx-auto max-w-3xl">
+            {pendingImages.length > 0 && (
+              <div className="mb-2.5 flex flex-wrap gap-2">
+                {pendingImages.map((img, i) => (
+                  <div key={i} className="relative">
+                    <img
+                      src={img}
+                      alt="待发送截图"
+                      className="h-14 w-14 rounded-xl border border-[#DCE6FF] object-cover"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setPendingImages((prev) => prev.filter((_, idx) => idx !== i))}
+                      className="absolute -right-1.5 -top-1.5 rounded-full bg-gray-800 p-0.5 text-white shadow"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <div className="rounded-2xl border border-[#D6E2FF] bg-[#FAFBFD] px-3.5 pb-2.5 pt-3 transition focus-within:border-[#2B62F6] focus-within:bg-white focus-within:shadow-[0_0_0_3px_rgba(43,98,246,0.08)]">
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={handleImagePick}
+              />
+
+              <textarea
+                ref={textareaRef}
+                rows={1}
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onPaste={handlePaste}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    handleSend();
+                  }
+                }}
+                placeholder="问制度规范、查询车次酒店与预算，或粘贴报错/发票截图..."
+                className="max-h-[140px] w-full resize-none bg-transparent text-[13.5px] leading-relaxed text-[#1F2430] placeholder:text-[#94A3B8] outline-none sm:text-sm"
+              />
+
+              <div className="mt-2 flex items-center justify-between gap-2 border-t border-[#EEF2F7] pt-2">
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    title="上传报错截图或票据"
+                    className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-medium text-[#64748B] transition hover:bg-[#EEF4FF] hover:text-[#2B62F6]"
+                  >
+                    <ImagePlus className="h-4 w-4" />
+                    <span>上传截图/票据</span>
+                  </button>
+                  <span className="hidden text-[11px] text-[#94A3B8] sm:inline">
+                    支持 Ctrl+V 粘贴截图 · Enter 发送
+                  </span>
+                </div>
+
+                <button
+                  type="button"
+                  disabled={sending || (!input.trim() && pendingImages.length === 0)}
+                  onClick={() => handleSend()}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#2B62F6] px-4 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#1E50DB] disabled:opacity-45"
+                >
+                  {sending ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Send className="h-3.5 w-3.5" />
+                  )}
+                  <span>发送</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
 
       {/* 管理员纠错入库弹窗 */}
@@ -1086,7 +1385,7 @@ export const AiAssistantCard: React.FC = () => {
                   onChange={(e) => setFaqSystemTag(e.target.value)}
                   className="w-full rounded-lg border border-gray-200 px-3 py-2 outline-none"
                 >
-                  <option value="合思">合思</option>
+                  <option value="费控">费控</option>
                   <option value="北森">北森</option>
                   <option value="12306">12306</option>
                   <option value="通用">通用</option>

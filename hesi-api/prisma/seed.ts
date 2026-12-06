@@ -400,20 +400,20 @@ async function main() {
   const faqSeeds = [
     {
       id: 'faq-hesi-title-bug',
-      question: '合思出差申请单标题不能填写，提示标题不可为空怎么办？',
+      question: '费控出差申请单标题不能填写，提示标题不可为空怎么办？',
       answer:
-        '现象：标题显示只读或为空但提示必填。\n原因：合思前端渲染未及时触发自动生成逻辑。\n第一优先解法：点击【存为草稿】→ 退出页面 → 重新进入该草稿，标题会自动填充，即可正常提交。请勿手动强行填写。',
-      systemTag: '合思',
-      keywords: '合思,标题,不可为空,不能填写,无法提交,草稿,只读,无需填写',
+        '现象：标题显示只读或为空但提示必填。\n原因：费控系统前端渲染未及时触发自动生成逻辑。\n第一优先解法：点击【存为草稿】→ 退出页面 → 重新进入该草稿，标题会自动填充，即可正常提交。请勿手动强行填写。',
+      systemTag: '费控',
+      keywords: '费控,标题,不可为空,不能填写,无法提交,草稿,只读,无需填写',
       priority: 120,
       createdBy: 'system',
     },
     {
       id: 'faq-hesi-title-rule',
-      question: '合思出差申请单的标题是怎么构成的？',
+      question: '费控出差申请单的标题是怎么构成的？',
       answer:
         '系统自动拼接为：提交人 + 单据模板名称 + 出差起止日期 + 天数 + 出差事由。请确保“出差起止日期”与“出差事由”已填完整；若仍未生成，存草稿后退出重进即可。',
-      systemTag: '合思',
+      systemTag: '费控',
       keywords: '标题构成,标题规则,自动生成,出差事由,起止日期,单据模板',
       priority: 110,
       createdBy: 'system',
@@ -442,8 +442,8 @@ async function main() {
       id: 'faq-corp-hotel-rule',
       question: '预订协议酒店有什么注意事项？',
       answer:
-        '请在「订购·合思商旅」或公司协议酒店入口预订，并务必选择“公司协议价”房型（支持企业直结免垫付）；避免按市场价预订导致超差标无法全额报销。',
-      systemTag: '合思',
+        '请在「订购·企业商旅」或公司协议酒店入口预订，并务必选择“公司协议价”房型（支持企业直结免垫付）；避免按市场价预订导致超差标无法全额报销。',
+      systemTag: '费控',
       keywords: '协议酒店,协议价,订购,住宿,超标,直结',
       priority: 100,
       createdBy: 'system',
@@ -453,7 +453,13 @@ async function main() {
   for (const faq of faqSeeds) {
     await prisma.aiFaq.upsert({
       where: { id: faq.id },
-      update: {},
+      update: {
+        question: faq.question,
+        answer: faq.answer,
+        systemTag: faq.systemTag,
+        keywords: faq.keywords,
+        priority: faq.priority,
+      },
       create: faq,
     });
   }
@@ -465,7 +471,7 @@ async function main() {
       docTitle: '2026精智商旅使用培训V3.0',
       sectionTitle: '交通与火车票预订规范',
       content:
-        '出差需在合思平台先提交《差旅申请单》，审批通过后方可预订。企业统一结算仅覆盖机票、酒店、用车三类产品；火车票不支持平台企业支付，需在申请单提报行程后线下通过12306自行购票并个人支付，返程后凭12306电子发票（PDF）关联出差申请单在《差旅报销单》中报销。',
+        '出差需在费控平台先提交《差旅申请单》，审批通过后方可预订。企业统一结算仅覆盖机票、酒店、用车三类产品；火车票不支持平台企业支付，需在申请单提报行程后线下通过12306自行购票并个人支付，返程后凭12306电子发票（PDF）关联出差申请单在《差旅报销单》中报销。',
       systemTag: '12306',
       sourceUrl: '#doc-training-v3-train',
       keywords: '商旅规范,培训,出差申请,机票,酒店,用车,火车票,12306,企业结算',
@@ -476,7 +482,7 @@ async function main() {
       sectionTitle: '差旅报销与发票合规要求',
       content:
         '发起《差旅报销单》时应优先从“我的票夹”勾选未使用发票（支持电子普通发票、电子专用发票、铁路电子客票及网约车行程单），系统自动防重校验并汇总金额。发票抬头须与公司纳税人资质一致，可通过“校验税号”工具核验。',
-      systemTag: '合思',
+      systemTag: '费控',
       sourceUrl: '#doc-training-v3-reimburse',
       keywords: '差旅报销,发票,票夹,防重,税号,专票,普票,网约车行程单',
     },
@@ -486,16 +492,16 @@ async function main() {
       sectionTitle: '单据审批流转规则',
       content:
         '个人费用单据与部门费用单据提交后，首先流转至所属部门主管（MANAGER）审批；审批通过后进入财务（FINANCE）复核与打款阶段（待我支付），财务确认打款后状态更新为已完成并扣减对应部门/个人预算。',
-      systemTag: '合思',
+      systemTag: '费控',
       sourceUrl: '#doc-approval-flow',
       keywords: '审批流程,部门主管,财务,打款,预算,状态,待我审批,待我支付',
     },
     {
       id: 'doc-beisen-sync',
-      docTitle: '北森考勤与合思出差联动说明',
+      docTitle: '北森考勤与费控出差联动说明',
       sectionTitle: '考勤反写机制',
       content:
-        '合思《差旅申请单》审批通过后，系统会定时将出差起止时间同步至北森考勤系统生成出差记录。若存在跨天修改或网络延迟导致考勤未反写，需记录出差单号与异常考勤时间交由HR/行政处理。',
+        '费控《差旅申请单》审批通过后，系统会定时将出差起止时间同步至北森考勤系统生成出差记录。若存在跨天修改或网络延迟导致考勤未反写，需记录出差单号与异常考勤时间交由HR/行政处理。',
       systemTag: '北森',
       sourceUrl: '#doc-beisen-sync',
       keywords: '北森,考勤,反写,联动,出差申请单,同步延迟',
@@ -505,7 +511,13 @@ async function main() {
   for (const d of docSeeds) {
     await prisma.aiKnowledgeDoc.upsert({
       where: { id: d.id },
-      update: {},
+      update: {
+        docTitle: d.docTitle,
+        sectionTitle: d.sectionTitle,
+        content: d.content,
+        systemTag: d.systemTag,
+        keywords: d.keywords,
+      },
       create: d,
     });
   }
@@ -598,7 +610,7 @@ async function main() {
       corpPrice: '468.00',
       breakfastIncluded: true,
       distanceNote: '距张杨路办公点约 1.1km',
-      bookingChannel: '订购·合思商旅（企业直结）',
+      bookingChannel: '订购·企业商旅（企业直结）',
       remark: '符合一线城市差标，含双早',
     },
     {
@@ -610,7 +622,7 @@ async function main() {
       corpPrice: '490.00',
       breakfastIncluded: true,
       distanceNote: '距虹桥站约 2.3km',
-      bookingChannel: '订购·合思商旅（企业直结）',
+      bookingChannel: '订购·企业商旅（企业直结）',
       remark: '适合早晚班高铁/航班衔接',
     },
     {
@@ -622,7 +634,7 @@ async function main() {
       corpPrice: '360.00',
       breakfastIncluded: true,
       distanceNote: '距武汉工厂约 1.8km',
-      bookingChannel: '订购·合思商旅（企业直结）',
+      bookingChannel: '订购·企业商旅（企业直结）',
       remark: '驻厂推荐协议酒店，含早',
     },
     {
@@ -634,7 +646,7 @@ async function main() {
       corpPrice: '298.00',
       breakfastIncluded: true,
       distanceNote: '距武汉工厂约 2.5km',
-      bookingChannel: '订购·合思商旅（企业直结）',
+      bookingChannel: '订购·企业商旅（企业直结）',
       remark: '高性价比协议房型',
     },
     {
@@ -646,7 +658,7 @@ async function main() {
       corpPrice: '280.00',
       breakfastIncluded: true,
       distanceNote: '距桥头镇莲城工业区约 1.2km',
-      bookingChannel: '订购·合思商旅（企业直结）',
+      bookingChannel: '订购·企业商旅（企业直结）',
       remark: '支持企业直结免垫付',
     },
     {
@@ -658,7 +670,7 @@ async function main() {
       corpPrice: '485.00',
       breakfastIncluded: true,
       distanceNote: '距中关村软件园8号楼约 900m',
-      bookingChannel: '订购·合思商旅（企业直结）',
+      bookingChannel: '订购·企业商旅（企业直结）',
       remark: '总部周边协议酒店',
     },
   ];
@@ -666,7 +678,16 @@ async function main() {
   for (const h of hotelSeeds) {
     await prisma.corpHotel.upsert({
       where: { id: h.id },
-      update: {},
+      update: {
+        area: h.area,
+        hotelName: h.hotelName,
+        roomType: h.roomType,
+        corpPrice: h.corpPrice,
+        breakfastIncluded: h.breakfastIncluded,
+        distanceNote: h.distanceNote,
+        bookingChannel: h.bookingChannel,
+        remark: h.remark,
+      },
       create: h,
     });
   }

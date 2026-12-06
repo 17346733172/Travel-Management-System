@@ -5,7 +5,7 @@ import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { CreateConsultationDto, CreateTravelOrderDto } from './dto/create-order.dto';
 import { OrdersService } from './orders.service';
 
-@ApiTags('合思商旅与订购')
+@ApiTags('企业商旅与订购')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard)
 @Controller('orders')
@@ -19,7 +19,7 @@ export class OrdersController {
   }
 
   @Post('consultation')
-  @ApiOperation({ summary: '提交合思商旅开通咨询' })
+  @ApiOperation({ summary: '提交企业商旅开通咨询' })
   createConsultation(
     @CurrentUser() user: AuthUserPayload,
     @Body() dto: CreateConsultationDto,

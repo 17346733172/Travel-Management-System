@@ -1,74 +1,175 @@
-import React, { useState } from 'react';
-import { X, ShieldCheck, PlaneTakeoff, Receipt } from 'lucide-react';
-import { ordersApi } from '../api/services';
+import React, { useEffect, useState } from 'react';
+import {
+  ChevronDown,
+  ChevronUp,
+  Search,
+  Plane,
+  BookOpen,
+  Mail,
+  Briefcase,
+  ScanLine,
+  FilePlus2,
+  SearchCheck,
+  ReceiptText,
+  X,
+  Trash2,
+  ArrowRightCircle,
+} from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { invoicesApi, quickNotesApi } from '../api/services';
 import { MobileShell } from '../components/MobileShell';
 import { TopBar } from '../components/TopBar';
 import { useToastStore } from '../components/Toast';
-import { useAuthStore } from '../stores/useAuthStore';
+import type { ExpenseCategory, InvoiceItem, InvoiceType, QuickNoteItem, TemplateType } from '../types';
+import { formatDateShort, formatYuan } from '../utils/money';
 
-const SLIDES = [
-  {
-    badge: '一站式消费，省钱无忧',
-    title: '合思商旅',
-    subtitle: '消费即合规，采购即报销',
-    bubble: '无需报销',
-  },
-  {
-    badge: '企业直结，员工免垫付',
-    title: '因公消费全覆盖',
-    subtitle: '机票 / 酒店 / 高铁 / 用车统一对账',
-    bubble: '免垫付免贴票',
-  },
-  {
-    badge: '差标自动拦截',
-    title: '事前管控更轻松',
-    subtitle: '超标消费实时预警，财务月底一键结算',
-    bubble: '合规降本',
-  },
+interface TemplateDef {
+  type: TemplateType;
+  category: ExpenseCategory;
+  label: string;
+  desc: string;
+  bg: string;
+  color: string;
+  Icon: React.FC<{ className?: string }>;
+}
+
+const PERSONAL_TEMPLATES: TemplateDef[] = [
+  { type: 'TRAVEL_EXPENSE', category: 'PERSONAL', label: '差旅报销单', desc: '出差机酒、高铁与补贴核销', bg: 'bg-[#E6F7FB]', color: 'text-[#06B6D4]', Icon: Plane },
+  { type: 'TRAVEL_REQUEST', category: 'PERSONAL', label: '差旅申请单', desc: '出差行程与费用事前审批', bg: 'bg-[#EBF2FF]', color: 'text-[#3B82F6]', Icon: Plane },
+  { type: 'PERSONAL_LOAN', category: 'PERSONAL', label: '个人借款单', desc: '因公临时借款及后续核销', bg: 'bg-[#FFF3E6]', color: 'text-[#F97316]', Icon: BookOpen },
+  { type: 'DAILY_EXPENSE', category: 'PERSONAL', label: '日常报销单', desc: '办公、市内交通、餐饮与招待', bg: 'bg-[#E6FAF8]', color: 'text-[#14B8A6]', Icon: Mail },
+];
+
+const DEPARTMENT_TEMPLATES: TemplateDef[] = [
+  { type: 'PETTY_CASH', category: 'DEPARTMENT', label: '备用金申请', desc: '部门日常周转备用金领用', bg: 'bg-[#FFF3E6]', color: 'text-[#F97316]', Icon: BookOpen },
+  { type: 'TEAM_BUILDING_EXPENSE', category: 'DEPARTMENT', label: '团建报销', desc: '部门团建活动实际支出核销', bg: 'bg-[#E6FAF8]', color: 'text-[#14B8A6]', Icon: Mail },
+  { type: 'TEAM_BUILDING_REQUEST', category: 'DEPARTMENT', label: '团建申请', desc: '部门团建方案与预算事前申请', bg: 'bg-[#EBF2FF]', color: 'text-[#2563EB]', Icon: Briefcase },
 ];
 
 export const OrderPage: React.FC = () => {
-  const user = useAuthStore((s) => s.user);
+  const navigate = useNavigate();
   const showToast = useToastStore((s) => s.show);
 
-  const [slideIdx, setSlideIdx] = useState(0);
-  const [showConsult, setShowConsult] = useState(false);
-  const [companyName, setCompanyName] = useState('土溪科技有限公司');
-  const [contactName, setContactName] = useState(user?.name || '刘金镛');
-  const [contactPhone, setContactPhone] = useState(user?.phone || '13800138001');
-  const [remark, setRemark] = useState('');
-  const [submitting, setSubmitting] = useState(false);
+  const [keyword, setKeyword] = useState('');
+  const [personalOpen, setPersonalOpen] = useState(true);
+  const [deptOpen, setDeptOpen] = useState(true);
 
-  const currentSlide = SLIDES[slideIdx];
+  const [toolModal, setToolModal] = useState<
+    null | 'scan' | 'manual_invoice' | 'verify_tax' | 'quick_note'
+  >(null);
 
-  const handleSubmitConsult = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSubmitting(true);
+  const [invNo, setInvNo] = useState('');
+  const [invType, setInvType] = useState<InvoiceType>('E_VAT_NORMAL');
+  const [sellerName, setSellerName] = useState('');
+  const [sellerTaxNo, setSellerTaxNo] = useState('');
+  const [invAmount, setInvAmount] = useState('');
+  const [invDate, setInvDate] = useState(new Date().toISOString().slice(0, 10));
+  const [myInvoices, setMyInvoices] = useState<InvoiceItem[]>([]);
+
+  const [taxQuery, setTaxQuery] = useState('91110108MA01TUXI88');
+  const [taxResult, setTaxResult] = useState<any>(null);
+
+  const [notes, setNotes] = useState<QuickNoteItem[]>([]);
+  const [noteType, setNoteType] = useState('市内交通');
+  const [noteAmount, setNoteAmount] = useState('');
+  const [noteDate, setNoteDate] = useState(new Date().toISOString().slice(0, 10));
+  const [noteRemark, setNoteRemark] = useState('');
+
+  const filterFn = (t: TemplateDef) =>
+    !keyword.trim() ||
+    t.label.toLowerCase().includes(keyword.trim().toLowerCase()) ||
+    t.desc.toLowerCase().includes(keyword.trim().toLowerCase());
+
+  const personalList = PERSONAL_TEMPLATES.filter(filterFn);
+  const deptList = DEPARTMENT_TEMPLATES.filter(filterFn);
+
+  useEffect(() => {
+    if (toolModal === 'manual_invoice') {
+      invoicesApi.list().then(setMyInvoices).catch(() => {});
+    } else if (toolModal === 'quick_note') {
+      quickNotesApi.list().then(setNotes).catch(() => {});
+    }
+  }, [toolModal]);
+
+  const handleScanMock = async () => {
     try {
-      await ordersApi.submitConsultation({
-        companyName,
-        contactName,
-        contactPhone,
-        remark,
-      });
-      showToast('开通咨询已提交，商旅顾问将尽快联系您', 'success');
-      setShowConsult(false);
+      const inv = await invoicesApi.scanMock();
+      showToast(`扫码识别成功：${inv.sellerName} ${formatYuan(inv.amount)}`, 'success');
+      setToolModal('manual_invoice');
+      const list = await invoicesApi.list();
+      setMyInvoices(list);
     } catch (err) {
       showToast((err as Error).message, 'error');
-    } finally {
-      setSubmitting(false);
     }
   };
 
-  const handleQuickDemoOrder = async () => {
+  const handleCreateInvoice = async (e: React.FormEvent) => {
+    e.preventDefault();
     try {
-      await ordersApi.createOrder({
-        orderType: 'FLIGHT',
-        title: 'CA1501 北京首都 → 上海虹桥',
-        amount: '980.00',
-        detailJson: { cabin: '经济舱', date: '2026-12-10' },
+      await invoicesApi.create({
+        invoiceNo: invNo,
+        invoiceType: invType,
+        sellerName,
+        sellerTaxNo,
+        amount: invAmount,
+        invoiceDate: invDate,
       });
-      showToast('已生成商旅免报销体验订单，可在「个人中心 → 商旅订单」查看', 'success');
+      showToast('发票已录入票夹', 'success');
+      setInvNo('');
+      setSellerName('');
+      setSellerTaxNo('');
+      setInvAmount('');
+      const list = await invoicesApi.list();
+      setMyInvoices(list);
+    } catch (err) {
+      showToast((err as Error).message, 'error');
+    }
+  };
+
+  const handleVerifyTax = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      const res = await invoicesApi.verifyTaxNo(taxQuery);
+      setTaxResult(res);
+    } catch (err) {
+      showToast((err as Error).message, 'error');
+    }
+  };
+
+  const handleAddNote = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      await quickNotesApi.create({
+        expenseType: noteType,
+        amount: noteAmount,
+        occurredAt: noteDate,
+        remark: noteRemark,
+      });
+      setNoteAmount('');
+      setNoteRemark('');
+      const list = await quickNotesApi.list();
+      setNotes(list);
+      showToast('已记一笔', 'success');
+    } catch (err) {
+      showToast((err as Error).message, 'error');
+    }
+  };
+
+  const handleConvertNote = async (id: string) => {
+    try {
+      const doc = await quickNotesApi.convert(id);
+      showToast('已转为日常报销单并提交审批', 'success');
+      setToolModal(null);
+      navigate(`/documents/${doc.id}`);
+    } catch (err) {
+      showToast((err as Error).message, 'error');
+    }
+  };
+
+  const handleDeleteNote = async (id: string) => {
+    try {
+      await quickNotesApi.remove(id);
+      setNotes((prev) => prev.filter((n) => n.id !== id));
     } catch (err) {
       showToast((err as Error).message, 'error');
     }
@@ -76,200 +177,418 @@ export const OrderPage: React.FC = () => {
 
   return (
     <MobileShell>
-      <TopBar title="订购 · 合思商旅" />
+      <TopBar title="订购 · 企业商旅" />
 
-      <div className="space-y-5">
-        {/* 主视觉大卡片：左右分栏 */}
-        <section className="overflow-hidden rounded-2xl border border-[#DCE6FF] bg-gradient-to-br from-[#EFF5FF] via-[#F7FAFF] to-white p-8 shadow-[0_2px_12px_rgba(15,23,42,0.04)] lg:p-12">
-          <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
-            {/* 左：卖点与行动区 */}
-            <div className="space-y-5 lg:col-span-7">
-              <div className="inline-block rounded-lg bg-[#2B62F6] px-4 py-1.5 text-sm font-medium text-white shadow-sm">
-                {currentSlide.badge}
-              </div>
-
-              <h2 className="text-4xl font-bold tracking-[0.14em] text-[#2E3750]">
-                {currentSlide.title}
-              </h2>
-
-              <p className="inline-block border-y border-gray-200 py-2 text-base text-[#4B5563]">
-                {currentSlide.subtitle}
-              </p>
-
-              {/* 轮播指示器 */}
-              <div className="flex items-center gap-2 pt-1">
-                {SLIDES.map((s, i) => (
-                  <button
-                    key={s.title}
-                    type="button"
-                    onClick={() => setSlideIdx(i)}
-                    className={`rounded-full px-3 py-1 text-xs font-medium transition ${
-                      i === slideIdx
-                        ? 'bg-[#2B62F6] text-white'
-                        : 'bg-white text-gray-500 hover:bg-gray-100'
-                    }`}
-                  >
-                    {s.bubble}
-                  </button>
-                ))}
-              </div>
-
-              {/* 底部行动按钮 */}
-              <div className="flex flex-wrap items-center gap-3 pt-3">
-                <button
-                  type="button"
-                  onClick={() => setShowConsult(true)}
-                  className="rounded-xl bg-[#2B62F6] px-7 py-3 text-sm font-semibold text-white shadow-sm hover:bg-[#1E50DB]"
-                >
-                  现在开通 · 立享优惠（开通咨询）
-                </button>
-                <button
-                  type="button"
-                  onClick={handleQuickDemoOrder}
-                  className="rounded-xl border border-[#2B62F6] bg-white px-5 py-3 text-sm font-medium text-[#2B62F6] hover:bg-[#EFF5FF]"
-                >
-                  体验一笔商旅免报销机票订单
-                </button>
-              </div>
-            </div>
-
-            {/* 右：合思商旅矢量插画 */}
-            <div className="flex justify-center lg:col-span-5">
-              <div
-                onClick={() => setSlideIdx((prev) => (prev + 1) % SLIDES.length)}
-                className="relative cursor-pointer select-none"
-                title="点击切换宣传页"
-              >
-                <div className="absolute -left-6 top-6 rounded-lg bg-[#2B62F6] px-3.5 py-1.5 text-xs font-medium text-white shadow-md">
-                  {currentSlide.bubble}
-                </div>
-
-                <svg width="280" height="260" viewBox="0 0 240 230" fill="none">
-                  <path
-                    d="M120 20C160 20 190 50 190 88C190 135 120 205 120 205C120 205 50 135 50 88C50 50 80 20 120 20Z"
-                    fill="#FFFFFF"
-                    stroke="#93C5FD"
-                    strokeWidth="2"
-                  />
-                  <circle cx="120" cy="84" r="46" fill="#DBEAFE" />
-                  <path
-                    d="M42 135C62 115 162 145 198 118"
-                    stroke="#22C55E"
-                    strokeWidth="12"
-                    strokeLinecap="round"
-                    opacity="0.85"
-                  />
-                  <circle cx="116" cy="70" r="10" fill="#1D4ED8" />
-                  <path
-                    d="M90 92C90 83 102 80 116 80C130 80 142 84 148 94L162 84L170 92L146 112L144 185H124L118 140L106 185H86L95 124L74 140L68 130L90 92Z"
-                    fill="#1D4ED8"
-                  />
-                  <path d="M114 84H120L122 112L117 118L112 112L114 84Z" fill="#22C55E" />
-                  <rect x="160" y="64" width="22" height="34" rx="4" fill="#FFFFFF" stroke="#93C5FD" strokeWidth="2" />
-                  <g transform="rotate(18 68 168)">
-                    <rect x="46" y="142" width="32" height="44" rx="4" fill="#DBEAFE" stroke="#60A5FA" strokeWidth="2" />
-                    <rect x="74" y="150" width="5" height="24" rx="2" fill="#22C55E" />
-                  </g>
-                </svg>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* 3 列商旅权益说明 */}
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-          <div className="rounded-2xl border border-[#EAEFF6] bg-white p-5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-[#2B62F6]">
-              <PlaneTakeoff className="h-5 w-5" />
-            </div>
-            <h3 className="mt-3 text-sm font-semibold text-[#1F2430]">企业直结 · 员工免垫付</h3>
-            <p className="mt-1 text-xs leading-relaxed text-gray-500">
-              覆盖国内外机票、协议酒店与铁路客票，员工因公出行无需个人垫资、无需贴票报销。
-            </p>
-          </div>
-          <div className="rounded-2xl border border-[#EAEFF6] bg-white p-5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
-              <ShieldCheck className="h-5 w-5" />
-            </div>
-            <h3 className="mt-3 text-sm font-semibold text-[#1F2430]">差标管控 · 消费即合规</h3>
-            <p className="mt-1 text-xs leading-relaxed text-gray-500">
-              自动匹配企业差旅标准与部门预算，超标预订事前自动提醒或拦截，省心降本。
-            </p>
-          </div>
-          <div className="rounded-2xl border border-[#EAEFF6] bg-white p-5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-purple-50 text-purple-600">
-              <Receipt className="h-5 w-5" />
-            </div>
-            <h3 className="mt-3 text-sm font-semibold text-[#1F2430]">统一开票 · 月底一键对账</h3>
-            <p className="mt-1 text-xs leading-relaxed text-gray-500">
-              订单自动关联出差申请单并沉淀至商旅台账，财务月底集中对账结算，告别零散票据。
-            </p>
-          </div>
+      {/* 搜索单据模板 */}
+      <div className="mb-5 rounded-2xl border border-[#EAEFF6] bg-white p-4 shadow-[0_2px_10px_rgba(15,23,42,0.03)]">
+        <div className="flex max-w-lg items-center rounded-xl bg-[#F4F5F7] px-3.5 py-2.5">
+          <Search className="mr-2 h-4 w-4 text-gray-400" />
+          <input
+            type="text"
+            value={keyword}
+            onChange={(e) => setKeyword(e.target.value)}
+            placeholder="搜索单据模板名称或用途..."
+            className="w-full bg-transparent text-sm text-[#1F2430] placeholder:text-gray-400 outline-none"
+          />
         </div>
       </div>
 
-      {/* 开通咨询弹窗 */}
-      {showConsult && (
+      {/* 左右两栏：左 8 列单据模板 + 右 4 列票据快捷工具 */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+        <div className="space-y-5 lg:col-span-8">
+          {/* 个人费用 */}
+          <section className="rounded-2xl border border-[#EAEFF6] bg-white p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)]">
+            <button
+              type="button"
+              onClick={() => setPersonalOpen((v) => !v)}
+              className="mb-4 flex w-full items-center justify-between text-base font-semibold text-[#1F2430]"
+            >
+              <span>个人费用（{personalList.length}）</span>
+              {personalOpen ? (
+                <ChevronUp className="h-4 w-4 text-gray-400" />
+              ) : (
+                <ChevronDown className="h-4 w-4 text-gray-400" />
+              )}
+            </button>
+
+            {personalOpen && (
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {personalList.map((t) => {
+                  const Icon = t.Icon;
+                  return (
+                    <button
+                      key={t.type}
+                      type="button"
+                      onClick={() =>
+                        navigate(`/create/${t.type}?category=${t.category}&label=${encodeURIComponent(t.label)}`)
+                      }
+                      className="flex items-center gap-4 rounded-xl border border-[#F0F2F7] bg-[#FAFBFE] p-4 text-left transition hover:border-[#2B62F6] hover:bg-[#F5F8FF]"
+                    >
+                      <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${t.bg}`}>
+                        <Icon className={`h-5 w-5 ${t.color}`} />
+                      </div>
+                      <div>
+                        <div className="text-sm font-semibold text-[#1F2430]">{t.label}</div>
+                        <div className="mt-0.5 text-xs text-gray-400">{t.desc}</div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+
+          {/* 部门费用 */}
+          <section className="rounded-2xl border border-[#EAEFF6] bg-white p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)]">
+            <button
+              type="button"
+              onClick={() => setDeptOpen((v) => !v)}
+              className="mb-4 flex w-full items-center justify-between text-base font-semibold text-[#1F2430]"
+            >
+              <span>部门费用（{deptList.length}）</span>
+              {deptOpen ? (
+                <ChevronUp className="h-4 w-4 text-gray-400" />
+              ) : (
+                <ChevronDown className="h-4 w-4 text-gray-400" />
+              )}
+            </button>
+
+            {deptOpen && (
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                {deptList.map((t) => {
+                  const Icon = t.Icon;
+                  return (
+                    <button
+                      key={t.type}
+                      type="button"
+                      onClick={() =>
+                        navigate(`/create/${t.type}?category=${t.category}&label=${encodeURIComponent(t.label)}`)
+                      }
+                      className="flex flex-col items-start gap-3 rounded-xl border border-[#F0F2F7] bg-[#FAFBFE] p-4 text-left transition hover:border-[#2B62F6] hover:bg-[#F5F8FF]"
+                    >
+                      <div className={`flex h-11 w-11 items-center justify-center rounded-xl ${t.bg}`}>
+                        <Icon className={`h-5 w-5 ${t.color}`} />
+                      </div>
+                      <div>
+                        <div className="text-sm font-semibold text-[#1F2430]">{t.label}</div>
+                        <div className="mt-0.5 text-xs text-gray-400">{t.desc}</div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+        </div>
+
+        {/* 右侧票据与快捷工具 */}
+        <aside className="lg:col-span-4">
+          <section className="rounded-2xl border border-[#EAEFF6] bg-white p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)]">
+            <h2 className="mb-4 text-base font-semibold text-[#1F2430]">票据采集与快捷工具</h2>
+            <div className="grid grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => setToolModal('scan')}
+                className="flex flex-col items-center gap-2 rounded-xl border border-[#F0F2F7] bg-[#FAFBFE] p-4 text-center transition hover:border-[#2B62F6] hover:bg-[#F5F8FF]"
+              >
+                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-[#2B62F6]">
+                  <ScanLine className="h-5 w-5" />
+                </div>
+                <span className="text-sm font-semibold text-[#1F2430]">扫一扫</span>
+                <span className="text-[11px] text-gray-400">快速识别电子发票</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setToolModal('manual_invoice')}
+                className="flex flex-col items-center gap-2 rounded-xl border border-[#F0F2F7] bg-[#FAFBFE] p-4 text-center transition hover:border-[#2B62F6] hover:bg-[#F5F8FF]"
+              >
+                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+                  <FilePlus2 className="h-5 w-5" />
+                </div>
+                <span className="text-sm font-semibold text-[#1F2430]">手录发票</span>
+                <span className="text-[11px] text-gray-400">票夹录入与唯一防重</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setToolModal('verify_tax')}
+                className="flex flex-col items-center gap-2 rounded-xl border border-[#F0F2F7] bg-[#FAFBFE] p-4 text-center transition hover:border-[#2B62F6] hover:bg-[#F5F8FF]"
+              >
+                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+                  <SearchCheck className="h-5 w-5" />
+                </div>
+                <span className="text-sm font-semibold text-[#1F2430]">校验税号</span>
+                <span className="text-[11px] text-gray-400">核验企业纳税人资质</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setToolModal('quick_note')}
+                className="flex flex-col items-center gap-2 rounded-xl border border-[#F0F2F7] bg-[#FAFBFE] p-4 text-center transition hover:border-[#2B62F6] hover:bg-[#F5F8FF]"
+              >
+                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-purple-50 text-purple-600">
+                  <ReceiptText className="h-5 w-5" />
+                </div>
+                <span className="text-sm font-semibold text-[#1F2430]">随手记</span>
+                <span className="text-[11px] text-gray-400">日常记账一键转报销</span>
+              </button>
+            </div>
+          </section>
+        </aside>
+      </div>
+
+      {/* 工具居中弹窗 */}
+      {toolModal && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
-          onClick={() => setShowConsult(false)}
+          onClick={() => setToolModal(null)}
         >
           <div
-            className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl"
+            className="max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mb-4 flex items-center justify-between">
-              <h3 className="text-base font-semibold text-[#1F2430]">合思商旅开通咨询</h3>
-              <button type="button" onClick={() => setShowConsult(false)}>
+              <h3 className="text-base font-semibold text-[#1F2430]">
+                {toolModal === 'scan' && '扫一扫识别发票'}
+                {toolModal === 'manual_invoice' && '手录发票与我的票夹'}
+                {toolModal === 'verify_tax' && '企业税号校验'}
+                {toolModal === 'quick_note' && '随手记'}
+              </h3>
+              <button type="button" onClick={() => setToolModal(null)}>
                 <X className="h-4 w-4 text-gray-400" />
               </button>
             </div>
-            <form onSubmit={handleSubmitConsult} className="space-y-3 text-sm">
-              <div>
-                <label className="mb-1 block text-xs text-gray-500">企业名称</label>
-                <input
-                  value={companyName}
-                  onChange={(e) => setCompanyName(e.target.value)}
-                  className="w-full rounded-xl border border-gray-200 px-3 py-2 outline-none focus:border-[#2B62F6]"
-                  required
-                />
+
+            {toolModal === 'scan' && (
+              <div className="space-y-4 text-center">
+                <div className="mx-auto flex h-44 w-44 flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[#2B62F6]/50 bg-[#F4F8FF]">
+                  <ScanLine className="h-12 w-12 text-[#2B62F6]" />
+                  <p className="mt-2 text-xs text-gray-500">对准电子发票二维码或火车票</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleScanMock}
+                  className="w-full rounded-xl bg-[#2B62F6] py-2.5 text-sm font-medium text-white hover:bg-[#1E50DB]"
+                >
+                  模拟扫码识别并存入票夹
+                </button>
               </div>
-              <div>
-                <label className="mb-1 block text-xs text-gray-500">联系人</label>
-                <input
-                  value={contactName}
-                  onChange={(e) => setContactName(e.target.value)}
-                  className="w-full rounded-xl border border-gray-200 px-3 py-2 outline-none focus:border-[#2B62F6]"
-                  required
-                />
+            )}
+
+            {toolModal === 'manual_invoice' && (
+              <div className="space-y-4">
+                <form onSubmit={handleCreateInvoice} className="space-y-3 text-xs">
+                  <div className="grid grid-cols-2 gap-3">
+                    <input
+                      value={invNo}
+                      onChange={(e) => setInvNo(e.target.value)}
+                      placeholder="发票号码（唯一查重）"
+                      className="rounded-lg border border-gray-200 px-3 py-2 outline-none focus:border-[#2B62F6]"
+                      required
+                    />
+                    <select
+                      value={invType}
+                      onChange={(e) => setInvType(e.target.value as InvoiceType)}
+                      className="rounded-lg border border-gray-200 px-2.5 py-2 outline-none"
+                    >
+                      <option value="E_VAT_NORMAL">电子普通发票</option>
+                      <option value="E_VAT_SPECIAL">电子专用发票</option>
+                      <option value="TRAIN_TICKET">铁路电子客票</option>
+                      <option value="RIDE_ITINERARY">网约车行程单</option>
+                    </select>
+                  </div>
+                  <input
+                    value={sellerName}
+                    onChange={(e) => setSellerName(e.target.value)}
+                    placeholder="销方名称（例如：北京滴滴出行科技有限公司）"
+                    className="w-full rounded-lg border border-gray-200 px-3 py-2 outline-none focus:border-[#2B62F6]"
+                    required
+                  />
+                  <div className="grid grid-cols-2 gap-3">
+                    <input
+                      value={invAmount}
+                      onChange={(e) => setInvAmount(e.target.value)}
+                      placeholder="金额（如 128.50）"
+                      className="rounded-lg border border-gray-200 px-3 py-2 outline-none focus:border-[#2B62F6]"
+                      required
+                    />
+                    <input
+                      type="date"
+                      value={invDate}
+                      onChange={(e) => setInvDate(e.target.value)}
+                      className="rounded-lg border border-gray-200 px-3 py-2 outline-none"
+                      required
+                    />
+                  </div>
+                  <input
+                    value={sellerTaxNo}
+                    onChange={(e) => setSellerTaxNo(e.target.value)}
+                    placeholder="销方税号（选填）"
+                    className="w-full rounded-lg border border-gray-200 px-3 py-2 outline-none focus:border-[#2B62F6]"
+                  />
+                  <button
+                    type="submit"
+                    className="w-full rounded-xl bg-[#2B62F6] py-2.5 text-sm font-medium text-white hover:bg-[#1E50DB]"
+                  >
+                    保存至我的票夹
+                  </button>
+                </form>
+
+                <div className="border-t border-gray-100 pt-3">
+                  <div className="mb-2 text-xs font-semibold text-gray-600">
+                    我的发票夹（{myInvoices.length}）
+                  </div>
+                  <div className="space-y-2">
+                    {myInvoices.map((inv) => (
+                      <div
+                        key={inv.id}
+                        className="flex items-center justify-between rounded-xl bg-[#F7F9FC] p-3 text-xs"
+                      >
+                        <div>
+                          <div className="font-medium text-[#1F2430]">{inv.sellerName}</div>
+                          <div className="text-[11px] text-gray-400">
+                            {inv.invoiceTypeLabel} · {inv.invoiceNo}
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <div className="font-semibold text-[#1F2430]">{formatYuan(inv.amount)}</div>
+                          <span className="text-[10px] text-[#2B62F6]">{inv.statusLabel}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
               </div>
-              <div>
-                <label className="mb-1 block text-xs text-gray-500">联系电话</label>
-                <input
-                  value={contactPhone}
-                  onChange={(e) => setContactPhone(e.target.value)}
-                  className="w-full rounded-xl border border-gray-200 px-3 py-2 outline-none focus:border-[#2B62F6]"
-                  required
-                />
+            )}
+
+            {toolModal === 'verify_tax' && (
+              <div className="space-y-3 text-xs">
+                <form onSubmit={handleVerifyTax} className="flex gap-2">
+                  <input
+                    value={taxQuery}
+                    onChange={(e) => setTaxQuery(e.target.value)}
+                    placeholder="输入15/18/20位纳税人识别号"
+                    className="flex-1 rounded-xl border border-gray-200 px-3 py-2 outline-none focus:border-[#2B62F6]"
+                    required
+                  />
+                  <button
+                    type="submit"
+                    className="rounded-xl bg-[#2B62F6] px-5 py-2 font-medium text-white"
+                  >
+                    校验
+                  </button>
+                </form>
+                {taxResult && (
+                  <div
+                    className={`rounded-xl p-4 ${
+                      taxResult.valid ? 'bg-emerald-50 text-emerald-800' : 'bg-rose-50 text-rose-700'
+                    }`}
+                  >
+                    <div className="font-semibold">{taxResult.message}</div>
+                    {taxResult.valid && (
+                      <div className="mt-2 space-y-1 text-xs">
+                        <div>企业名称：{taxResult.companyName}</div>
+                        <div>纳税人资质：{taxResult.taxpayerType}</div>
+                        <div>登记状态：{taxResult.registrationStatus}</div>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
-              <div>
-                <label className="mb-1 block text-xs text-gray-500">补充说明</label>
-                <textarea
-                  value={remark}
-                  onChange={(e) => setRemark(e.target.value)}
-                  rows={2}
-                  placeholder="例如：月结人数规模、主要出差城市"
-                  className="w-full rounded-xl border border-gray-200 px-3 py-2 outline-none focus:border-[#2B62F6]"
-                />
+            )}
+
+            {toolModal === 'quick_note' && (
+              <div className="space-y-4 text-xs">
+                <form onSubmit={handleAddNote} className="space-y-2.5">
+                  <div className="grid grid-cols-2 gap-3">
+                    <select
+                      value={noteType}
+                      onChange={(e) => setNoteType(e.target.value)}
+                      className="rounded-lg border border-gray-200 px-2.5 py-2 outline-none"
+                    >
+                      <option value="市内交通">市内交通</option>
+                      <option value="工作餐饮">工作餐饮</option>
+                      <option value="差旅住宿">差旅住宿</option>
+                      <option value="办公采购">办公采购</option>
+                    </select>
+                    <input
+                      value={noteAmount}
+                      onChange={(e) => setNoteAmount(e.target.value)}
+                      placeholder="金额（如 48.00）"
+                      className="rounded-lg border border-gray-200 px-3 py-2 outline-none focus:border-[#2B62F6]"
+                      required
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <input
+                      type="date"
+                      value={noteDate}
+                      onChange={(e) => setNoteDate(e.target.value)}
+                      className="rounded-lg border border-gray-200 px-2.5 py-2 outline-none"
+                      required
+                    />
+                    <input
+                      value={noteRemark}
+                      onChange={(e) => setNoteRemark(e.target.value)}
+                      placeholder="备注说明"
+                      className="rounded-lg border border-gray-200 px-3 py-2 outline-none focus:border-[#2B62F6]"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    className="w-full rounded-xl bg-[#2B62F6] py-2.5 text-sm font-medium text-white"
+                  >
+                    记一笔
+                  </button>
+                </form>
+
+                <div className="space-y-2 border-t border-gray-100 pt-3">
+                  {notes.map((n) => (
+                    <div
+                      key={n.id}
+                      className="flex items-center justify-between rounded-xl bg-[#F7F9FC] p-3"
+                    >
+                      <div>
+                        <div className="font-medium text-[#1F2430]">
+                          {n.expenseType} · {formatYuan(n.amount)}
+                        </div>
+                        <div className="text-[11px] text-gray-400">
+                          {formatDateShort(n.occurredAt)} {n.remark ? `· ${n.remark}` : ''}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        {n.convertedDocId ? (
+                          <button
+                            type="button"
+                            onClick={() => navigate(`/documents/${n.convertedDocId}`)}
+                            className="text-xs font-medium text-emerald-600"
+                          >
+                            已转报销
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => handleConvertNote(n.id)}
+                            className="flex items-center gap-1 rounded-lg bg-[#2B62F6]/10 px-2.5 py-1 text-xs font-medium text-[#2B62F6]"
+                          >
+                            <ArrowRightCircle className="h-3.5 w-3.5" />
+                            转报销
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteNote(n.id)}
+                          className="text-gray-400 hover:text-rose-500"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
               </div>
-              <button
-                type="submit"
-                disabled={submitting}
-                className="w-full rounded-xl bg-[#2B62F6] py-2.5 text-sm font-semibold text-white hover:bg-[#1E50DB] disabled:opacity-60"
-              >
-                {submitting ? '提交中...' : '立即提交咨询'}
-              </button>
-            </form>
+            )}
           </div>
         </div>
       )}

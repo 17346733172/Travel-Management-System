@@ -75,7 +75,7 @@ def _deterministic_synthesize(state: dict[str, Any]) -> str:
         return (
             "您好！我是精智商旅助手。您可以让我帮您：\n"
             "• 查询目的地天气、个人职级差标、协议酒店或 12306 实时高铁车次；\n"
-            "• 解答合思报销、北森考勤与制度报错（支持上传截图）；\n"
+            "• 解答费控报销、北森考勤与制度报错（支持上传截图）；\n"
             "• 一句话智能生成出差/报销预填单据，或查询个人预算与票夹。"
         )
 
@@ -223,7 +223,7 @@ def _deterministic_synthesize(state: dict[str, Any]) -> str:
                         hotel_names = "、".join(f"{h['hotelName']}（¥{h['corpPrice']}）" for h in hotels[:2])
                         lines.append(f"• 协议酒店推荐：{hotel_names}（详情见下方卡片）。")
                     else:
-                        lines.append("• 协议酒店库暂未查到该城市直连协议酒店，请按差标在「订购·合思商旅」选择。")
+                        lines.append("• 协议酒店库暂未查到该城市直连协议酒店，请按差标在「订购·企业商旅」选择。")
                 if "weather" in needs:
                     if weather.get("status") == "ok" and weather.get("casts"):
                         c0 = weather["casts"][0]
@@ -284,7 +284,7 @@ def _deterministic_synthesize(state: dict[str, Any]) -> str:
         )
 
     if not parts:
-        return "我已就绪。您可以问我报销/合思/北森/12306规范、发送报错截图、查询天气差标或规划出差行程，也可一句话帮您预填单据。"
+        return "我已就绪。您可以问我报销/费控/北森/12306规范、发送报错截图、查询天气差标或规划出差行程，也可一句话帮您预填单据。"
 
     return "\n\n".join(parts)
 

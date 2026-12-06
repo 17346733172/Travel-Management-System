@@ -142,10 +142,10 @@
   {
     "id": "E09",
     "category": "制度问答与防幻觉",
-    "name": "L2权威纠错-合思出差申请单标题不可为空",
+    "name": "L2权威纠错-费控出差申请单标题不可为空",
     "turns": [
       {
-        "message": "合思出差申请单标题不能填，提交提示标题不可为空怎么办？",
+        "message": "费控出差申请单标题不能填，提交提示标题不可为空怎么办？",
         "checks": {
           "expected_intents_exact": ["policy_qa"],
           "require_citation_source": "L2_FAQ",

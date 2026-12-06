@@ -30,12 +30,12 @@ export const LoginPage: React.FC = () => {
       {/* 左侧 PC 品牌展示区 */}
       <div className="hidden flex-1 flex-col justify-between bg-gradient-to-br from-[#1E40AF] via-[#2B62F6] to-[#4F46E5] p-12 text-white lg:flex">
         <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white text-xl font-bold text-[#2B62F6] shadow">
-            合
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white text-lg font-bold tracking-wide text-[#2B62F6] shadow">
+            HS
           </div>
           <div>
-            <div className="text-xl font-bold">合思企业费控报销平台</div>
-            <div className="text-xs text-blue-100">Hesi Enterprise Expense & Travel Cloud</div>
+            <div className="text-xl font-bold">企业费控报销平台</div>
+            <div className="text-xs text-blue-100">HS Enterprise Expense & Travel Cloud</div>
           </div>
         </div>
 
@@ -46,7 +46,7 @@ export const LoginPage: React.FC = () => {
             让业财融合更高效
           </h2>
           <p className="text-sm leading-relaxed text-blue-100">
-            覆盖员工消费报销、多级动态审批、发票唯一查重、部门预算实时管控与合思商旅一站式预定。
+            覆盖员工消费报销、多级动态审批、发票唯一查重、部门预算实时管控与企业商旅一站式预定。
           </p>
           <div className="grid grid-cols-2 gap-3 pt-2 text-xs">
             {[
@@ -63,7 +63,7 @@ export const LoginPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="text-xs text-blue-200">© 2026 合思费控系统 · 严格前后端分离架构</div>
+        <div className="text-xs text-blue-200">© 2026 费控报销系统 · 严格前后端分离架构</div>
       </div>
 
       {/* 右侧登录卡片区 */}
