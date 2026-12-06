@@ -1,4 +1,4 @@
-# 精智商旅 AI Agent 服务（hesi-agent）
+# 商旅 AI Agent 服务（hesi-agent）
 
 独立于 `hesi-web`（前端）和 `hesi-api`（业务后端）的 Python FastAPI + LangGraph Agent 微服务，默认运行在 `http://localhost:8010`。
 

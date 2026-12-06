@@ -36,17 +36,17 @@
   </a>
 </h4>
 
-<img src="docs/assets/hero-preview.png" width="100%" alt="Travel 企业费控与精智商旅 AI 助手工作台" />
+<img src="docs/assets/hero-preview.png" width="100%" alt="Travel 企业费控与商旅 AI 助手工作台" />
 
 ## 项目简介
 
-**Travel** 是一套采用前后端分离与独立 AI 微服务架构的企业费控报销与商旅管理平台，由响应式前端工作台（`hesi-web`）、业财后端服务（`hesi-api`）与双引擎精智商旅 AI Agent（`hesi-agent-ts` / `hesi-agent`）协同驱动。
+**Travel** 是一套采用前后端分离与独立 AI 微服务架构的企业费控报销与商旅管理平台，由响应式前端工作台（`hesi-web`）、业财后端服务（`hesi-api`）与双引擎商旅 AI Agent（`hesi-agent-ts` / `hesi-agent`）协同驱动。
 
 在 **V2.0** 中，我们围绕「实时决策 + 业财协同」重构了 AI 商旅内核：基于 **TypeScript + Pi SDK** 打造原生流式 Agent 引擎，将 12306 实时余票、高德与 Open-Meteo 气象地理、企业协议酒店、差标风控、单据预填与多级审批打通为一体化工作流，让员工从出差规划到报销核销更高效、可控且零幻觉。
 
 ## 核心特性
 
-### 精智商旅 AI 助手（V2.0 Pi SDK）
+### 商旅 AI 助手（V2.0 Pi SDK）
 
 围绕出差规划、单据起草与业财查询场景打造的真流式 AI 助手，兼顾工具调用效率与输出确定性。
 

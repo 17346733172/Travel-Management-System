@@ -1,4 +1,4 @@
-# 精智商旅 AI Agent 服务（hesi-agent-ts / Pi SDK 版）
+# 商旅 AI Agent 服务（hesi-agent-ts / Pi SDK 版）
 
 基于 Node.js + TypeScript（ESM）+ **Pi SDK**（`@earendil-works/pi-agent-core` + `@earendil-works/pi-ai` + `@earendil-works/pi-schema`）构建的独立 AI Agent 微服务，默认运行在 `http://localhost:8010`，与 `hesi-api` / `hesi-web` 保持完全兼容的 SSE 协议与卡片数据结构。
 
