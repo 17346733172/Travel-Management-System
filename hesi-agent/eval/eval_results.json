@@ -1,0 +1,1943 @@
+{
+  "summary": {
+    "timestamp": "2026-12-05 19:33:07",
+    "api_base": "http://localhost:3001/api",
+    "agent_base": "http://localhost:8010",
+    "username": "liujinyong",
+    "user_name": "刘金镛",
+    "user_role": "EMPLOYEE",
+    "health": {
+      "status": "ok",
+      "service": "hesi-agent",
+      "port": 8010,
+      "llm_configured": true,
+      "vlm_configured": false,
+      "amap_configured": true
+    },
+    "total": 20,
+    "passed": 20,
+    "failed": 0,
+    "pass_rate": 100.0,
+    "total_latency_s": 43.37,
+    "cleaned_conversations": 20
+  },
+  "results": [
+    {
+      "id": "E01",
+      "category": "基础路由与单项查询",
+      "name": "寒暄与能力询问",
+      "status": "PASS",
+      "total_latency_s": 2.49,
+      "all_issues": [],
+      "turns": [
+        {
+          "message": "你好，你是谁，能帮我做什么？",
+          "status": "PASS",
+          "issues": [],
+          "conversation_id": "cmxac251s0001eqso7alfja8d",
+          "latency_s": 2.49,
+          "statuses": [
+            "正在分析问题意图与关键参数...",
+            "正在校验依据并整理精简答复..."
+          ],
+          "text": "我是精智商旅管家，可帮你查差旅标准、天气、车次，解答费控制度，并预填出差申请/报销单据。需要哪项？",
+          "cards": [],
+          "citations": [],
+          "done": {
+            "conversation_id": "cmxac251s0001eqso7alfja8d",
+            "used_llm": true,
+            "intents": [
+              "chitchat"
+            ],
+            "full_text": "我是精智商旅管家，可帮你查差旅标准、天气、车次，解答费控制度，并预填出差申请/报销单据。需要哪项？"
+          },
+          "error": null
+        }
+      ]
+    },
+    {
+      "id": "E02",
+      "category": "基础路由与单项查询",
+      "name": "纯查明天深圳天气",
+      "status": "PASS",
+      "total_latency_s": 1.72,
+      "all_issues": [],
+      "turns": [
+        {
+          "message": "明天深圳天气怎么样",
+          "status": "PASS",
+          "issues": [],
+          "conversation_id": "cmxac26yl0007eqso9k50e8r5",
+          "latency_s": 1.72,
+          "statuses": [
+            "正在分析问题意图与关键参数...",
+            "正在查询 深圳 实时天气...",
+            "正在校验依据并整理精简答复..."
+          ],
+          "text": "深圳明天（2026-12-06）多云，白天最高 29℃，夜间最低 23℃。",
+          "cards": [
+            {
+              "card_type": "weather",
+              "title": "深圳 实时天气预报",
+              "data": {
+                "city": "深圳",
+                "start_date": "2026-12-06",
+                "end_date": "2026-12-06",
+                "weather": {
+                  "status": "ok",
+                  "source": "高德气象实况预报",
+                  "city": "深圳",
+                  "adcode": "440300",
+                  "location": "114.057939,22.543527",
+                  "casts": [
+                    {
+                      "date": "2026-12-06",
+                      "dayweather": "多云",
+                      "nightweather": "多云",
+                      "daytemp": "29",
+                      "nighttemp": "23"
+                    }
+                  ]
+                }
+              }
+            }
+          ],
+          "citations": [],
+          "done": {
+            "conversation_id": "cmxac26yl0007eqso9k50e8r5",
+            "used_llm": true,
+            "intents": [
+              "trip_plan"
+            ],
+            "full_text": "深圳明天（2026-12-06）多云，白天最高 29℃，夜间最低 23℃。"
+          },
+          "error": null
+        }
+      ]
+    },
+    {
+      "id": "E03",
+      "category": "基础路由与单项查询",
+      "name": "纯查武汉职级差标（二线）",
+      "status": "PASS",
+      "total_latency_s": 1.48,
+      "all_issues": [],
+      "turns": [
+        {
+          "message": "我去武汉出差住宿标准和餐补是多少？",
+          "status": "PASS",
+          "issues": [],
+          "conversation_id": "cmxac28ae000deqsoi638f6sk",
+          "latency_s": 1.48,
+          "statuses": [
+            "正在分析问题意图与关键参数...",
+            "正在查询 武汉 职级差标基准...",
+            "正在校验依据并整理精简答复..."
+          ],
+          "text": "武汉出差标准（员工/项目经理，二线及其他城市）：\n- 住宿上限：380 元/晚\n- 餐补：100 元/天\n- 交通：高铁二等座、飞机经济舱\n\n需要我帮你预填出差申请单吗？",
+          "cards": [
+            {
+              "card_type": "trip_plan",
+              "title": "武汉 职级差标基准",
+              "data": {
+                "included_sections": [
+                  "standard"
+                ],
+                "from_city": "",
+                "dest_city": "武汉",
+                "start_date": "",
+                "end_date": "",
+                "standard": {
+                  "rankCode": "EMPLOYEE",
+                  "rankLabel": "员工 / 项目经理（P/M1 基准）",
+                  "cityTier": "二线及其他城市",
+                  "trainSeat": "高铁二等座",
+                  "flightClass": "经济舱",
+                  "hotelLimit": "380",
+                  "mealAllowance": "100",
+                  "remark": "适用于武汉、东莞、成都、苏州等二线及驻厂城市"
+                },
+                "hotels": null,
+                "weather": null,
+                "train": null,
+                "return_train": null,
+                "local_transit": null
+              }
+            }
+          ],
+          "citations": [],
+          "done": {
+            "conversation_id": "cmxac28ae000deqsoi638f6sk",
+            "used_llm": true,
+            "intents": [
+              "trip_plan"
+            ],
+            "full_text": "武汉出差标准（员工/项目经理，二线及其他城市）：\n- 住宿上限：380 元/晚\n- 餐补：100 元/天\n- 交通：高铁二等座、飞机经济舱\n\n需要我帮你预填出差申请单吗？"
+          },
+          "error": null
+        }
+      ]
+    },
+    {
+      "id": "E04",
+      "category": "基础路由与单项查询",
+      "name": "查武汉协议酒店（有直连库）",
+      "status": "PASS",
+      "total_latency_s": 1.88,
+      "all_issues": [],
+      "turns": [
+        {
+          "message": "武汉有哪些协议酒店？",
+          "status": "PASS",
+          "issues": [],
+          "conversation_id": "cmxac29fg000jeqso7bhn29l6",
+          "latency_s": 1.88,
+          "statuses": [
+            "正在分析问题意图与关键参数...",
+            "正在查询 武汉 职级差标与协议酒店...",
+            "正在匹配 武汉 协议酒店...",
+            "正在校验依据并整理精简答复..."
+          ],
+          "text": "武汉协议酒店共 2 家（您的差标上限 380 元/晚）：\n\n1. **全季酒店（武汉光谷软件园店）**：高级大床房，协议价 360 元/晚，含早，距武汉工厂约 1.8km，驻厂推荐。\n2. **汉庭酒店（武汉关山大道店）**：舒适双床房，协议价 298 元/晚，含早，距武汉工厂约 2.5km，高性价比。\n\n两家均可通过「订购·企业商旅（企业直结）」渠道预订。需要我帮您预填出差申请单吗？",
+          "cards": [
+            {
+              "card_type": "trip_plan",
+              "title": "武汉 差标与协议酒店",
+              "data": {
+                "included_sections": [
+                  "standard",
+                  "hotel"
+                ],
+                "from_city": "",
+                "dest_city": "武汉",
+                "start_date": "",
+                "end_date": "",
+                "standard": {
+                  "rankCode": "EMPLOYEE",
+                  "rankLabel": "员工 / 项目经理（P/M1 基准）",
+                  "cityTier": "二线及其他城市",
+                  "trainSeat": "高铁二等座",
+                  "flightClass": "经济舱",
+                  "hotelLimit": "380",
+                  "mealAllowance": "100",
+                  "remark": "适用于武汉、东莞、成都、苏州等二线及驻厂城市"
+                },
+                "hotels": [
+                  {
+                    "id": "hotel-wh-2",
+                    "city": "武汉",
+                    "area": "关山大道",
+                    "hotelName": "汉庭酒店（武汉关山大道店）",
+                    "roomType": "舒适双床房",
+                    "corpPrice": "298",
+                    "breakfastIncluded": true,
+                    "distanceNote": "距武汉工厂约 2.5km",
+                    "bookingChannel": "订购·企业商旅（企业直结）",
+                    "remark": "高性价比协议房型"
+                  },
+                  {
+                    "id": "hotel-wh-1",
+                    "city": "武汉",
+                    "area": "光谷软件园/工厂周边",
+                    "hotelName": "全季酒店（武汉光谷软件园店）",
+                    "roomType": "高级大床房",
+                    "corpPrice": "360",
+                    "breakfastIncluded": true,
+                    "distanceNote": "距武汉工厂约 1.8km",
+                    "bookingChannel": "订购·企业商旅（企业直结）",
+                    "remark": "驻厂推荐协议酒店，含早"
+                  }
+                ],
+                "weather": null,
+                "train": null,
+                "return_train": null,
+                "local_transit": null
+              }
+            }
+          ],
+          "citations": [],
+          "done": {
+            "conversation_id": "cmxac29fg000jeqso7bhn29l6",
+            "used_llm": true,
+            "intents": [
+              "trip_plan"
+            ],
+            "full_text": "武汉协议酒店共 2 家（您的差标上限 380 元/晚）：\n\n1. **全季酒店（武汉光谷软件园店）**：高级大床房，协议价 360 元/晚，含早，距武汉工厂约 1.8km，驻厂推荐。\n2. **汉庭酒店（武汉关山大道店）**：舒适双床房，协议价 298 元/晚，含早，距武汉工厂约 2.5km，高性价比。\n\n两家均可通过「订购·企业商旅（企业直结）」渠道预订。需要我帮您预填出差申请单吗？"
+          },
+          "error": null
+        }
+      ]
+    },
+    {
+      "id": "E05",
+      "category": "基础路由与单项查询",
+      "name": "查成都协议酒店（空库防幻觉）",
+      "status": "PASS",
+      "total_latency_s": 1.36,
+      "all_issues": [],
+      "turns": [
+        {
+          "message": "成都有哪些协议酒店？",
+          "status": "PASS",
+          "issues": [],
+          "conversation_id": "cmxac2avp000peqsoqn9o7ezx",
+          "latency_s": 1.36,
+          "statuses": [
+            "正在分析问题意图与关键参数...",
+            "正在查询 成都 职级差标与协议酒店...",
+            "正在匹配 成都 协议酒店...",
+            "正在校验依据并整理精简答复..."
+          ],
+          "text": "成都暂未查到协议酒店（协议酒店列表为空）。您的差标为二线及其他城市，住宿限额 380 元/晚。\n\n需要我帮您查成都的天气、车次，或预填出差申请单吗？",
+          "cards": [
+            {
+              "card_type": "trip_plan",
+              "title": "成都 差标与协议酒店",
+              "data": {
+                "included_sections": [
+                  "standard",
+                  "hotel"
+                ],
+                "from_city": "",
+                "dest_city": "成都",
+                "start_date": "",
+                "end_date": "",
+                "standard": {
+                  "rankCode": "EMPLOYEE",
+                  "rankLabel": "员工 / 项目经理（P/M1 基准）",
+                  "cityTier": "二线及其他城市",
+                  "trainSeat": "高铁二等座",
+                  "flightClass": "经济舱",
+                  "hotelLimit": "380",
+                  "mealAllowance": "100",
+                  "remark": "适用于武汉、东莞、成都、苏州等二线及驻厂城市"
+                },
+                "hotels": [],
+                "weather": null,
+                "train": null,
+                "return_train": null,
+                "local_transit": null
+              }
+            }
+          ],
+          "citations": [],
+          "done": {
+            "conversation_id": "cmxac2avp000peqsoqn9o7ezx",
+            "used_llm": true,
+            "intents": [
+              "trip_plan"
+            ],
+            "full_text": "成都暂未查到协议酒店（协议酒店列表为空）。您的差标为二线及其他城市，住宿限额 380 元/晚。\n\n需要我帮您查成都的天气、车次，或预填出差申请单吗？"
+          },
+          "error": null
+        }
+      ]
+    },
+    {
+      "id": "E06",
+      "category": "基础路由与单项查询",
+      "name": "纯查明天上海到杭州高铁车次",
+      "status": "PASS",
+      "total_latency_s": 2.49,
+      "all_issues": [],
+      "turns": [
+        {
+          "message": "明天从上海去杭州的高铁有哪些？",
+          "status": "PASS",
+          "issues": [],
+          "conversation_id": "cmxac2bxf000veqsos02r03lv",
+          "latency_s": 2.49,
+          "statuses": [
+            "正在分析问题意图与关键参数...",
+            "正在查询 上海 → 杭州 12306 实时车次...",
+            "正在校验依据并整理精简答复..."
+          ],
+          "text": "明天（2026-12-06）上海→杭州高铁共 371 班，以下为部分早班车次（均为上海虹桥→杭州东，二等座 87 元 / 一等座 140 元）：\n\n- G205 07:00–07:45（45 分钟），二等有票，一等余 3 张\n- G219 07:04–07:49（45 分钟），二等、一等均有票\n- G203 07:56–08:41（45 分钟），二等有票，一等余 13 张\n- G245 08:00–08:45（45 分钟），二等、一等均有票\n- G225 09:00–09:45（45 分钟），二等、一等均有票\n\n提示：火车票不支持商旅平台直接企结，请先在费控提交《差旅申请单》，再到 12306 个人购票，凭电子发票报销。需要我帮你预填差旅申请单吗？",
+          "cards": [
+            {
+              "card_type": "trip_plan",
+              "title": "上海 → 杭州 12306 实时车次",
+              "data": {
+                "included_sections": [
+                  "train"
+                ],
+                "from_city": "上海",
+                "dest_city": "杭州",
+                "start_date": "2026-12-06",
+                "end_date": "2026-12-06",
+                "standard": null,
+                "hotels": null,
+                "weather": null,
+                "train": {
+                  "status": "ok",
+                  "source": "12306 官方实时查询 (MCP)",
+                  "from_city": "上海",
+                  "to_city": "杭州",
+                  "travel_date": "2026-12-06",
+                  "total_count": 371,
+                  "items": [
+                    {
+                      "train_no": "G205",
+                      "from_station": "上海虹桥",
+                      "to_station": "杭州东",
+                      "depart_time": "07:00",
+                      "arrive_time": "07:45",
+                      "duration": "00:45",
+                      "second_class": "有",
+                      "first_class": "3",
+                      "second_price": "87.0",
+                      "first_price": "140.0"
+                    },
+                    {
+                      "train_no": "G219",
+                      "from_station": "上海虹桥",
+                      "to_station": "杭州东",
+                      "depart_time": "07:04",
+                      "arrive_time": "07:49",
+                      "duration": "00:45",
+                      "second_class": "有",
+                      "first_class": "有",
+                      "second_price": "87.0",
+                      "first_price": "140.0"
+                    },
+                    {
+                      "train_no": "G203",
+                      "from_station": "上海虹桥",
+                      "to_station": "杭州东",
+                      "depart_time": "07:56",
+                      "arrive_time": "08:41",
+                      "duration": "00:45",
+                      "second_class": "有",
+                      "first_class": "13",
+                      "second_price": "87.0",
+                      "first_price": "140.0"
+                    },
+                    {
+                      "train_no": "G245",
+                      "from_station": "上海虹桥",
+                      "to_station": "杭州东",
+                      "depart_time": "08:00",
+                      "arrive_time": "08:45",
+                      "duration": "00:45",
+                      "second_class": "有",
+                      "first_class": "有",
+                      "second_price": "87.0",
+                      "first_price": "140.0"
+                    },
+                    {
+                      "train_no": "G225",
+                      "from_station": "上海虹桥",
+                      "to_station": "杭州东",
+                      "depart_time": "09:00",
+                      "arrive_time": "09:45",
+                      "duration": "00:45",
+                      "second_class": "有",
+                      "first_class": "有",
+                      "second_price": "87.0",
+                      "first_price": "140.0"
+                    }
+                  ],
+                  "policy_hint": "火车票不支持商旅平台直接企结，请先提交《差旅申请单》，再前往 12306 个人购票后凭电子发票报销。"
+                },
+                "return_train": null,
+                "local_transit": null
+              }
+            }
+          ],
+          "citations": [],
+          "done": {
+            "conversation_id": "cmxac2bxf000veqsos02r03lv",
+            "used_llm": true,
+            "intents": [
+              "trip_plan"
+            ],
+            "full_text": "明天（2026-12-06）上海→杭州高铁共 371 班，以下为部分早班车次（均为上海虹桥→杭州东，二等座 87 元 / 一等座 140 元）：\n\n- G205 07:00–07:45（45 分钟），二等有票，一等余 3 张\n- G219 07:04–07:49（45 分钟），二等、一等均有票\n- G203 07:56–08:41（45 分钟），二等有票，一等余 13 张\n- G245 08:00–08:45（45 分钟），二等、一等均有票\n- G225 09:00–09:45（45 分钟），二等、一等均有票\n\n提示：火车票不支持商旅平台直接企结，请先在费控提交《差旅申请单》，再到 12306 个人购票，凭电子发票报销。需要我帮你预填差旅申请单吗？"
+          },
+          "error": null
+        }
+      ]
+    },
+    {
+      "id": "E07",
+      "category": "基础路由与单项查询",
+      "name": "同城高铁防呆",
+      "status": "PASS",
+      "total_latency_s": 1.53,
+      "all_issues": [],
+      "turns": [
+        {
+          "message": "明天去上海的高铁车次",
+          "status": "PASS",
+          "issues": [],
+          "conversation_id": "cmxac2dui0011eqso1yvheg0o",
+          "latency_s": 1.53,
+          "statuses": [
+            "正在分析问题意图与关键参数...",
+            "正在核验 上海 车次查询条件...",
+            "正在校验依据并整理精简答复..."
+          ],
+          "text": "出发地与目的地均为上海，无需查询跨城高铁车次。请补充出发城市，我再帮您查明天到上海的车次。",
+          "cards": [
+            {
+              "card_type": "trip_plan",
+              "title": "上海 车次查询提示",
+              "data": {
+                "included_sections": [
+                  "train"
+                ],
+                "from_city": "上海",
+                "dest_city": "上海",
+                "start_date": "2026-12-06",
+                "end_date": "2026-12-06",
+                "standard": null,
+                "hotels": null,
+                "weather": null,
+                "train": {
+                  "status": "same_city",
+                  "from_city": "上海",
+                  "to_city": "上海",
+                  "reason": "出发地与目的地均为上海，无需查询跨城高铁车次。",
+                  "items": []
+                },
+                "return_train": null,
+                "local_transit": null
+              }
+            }
+          ],
+          "citations": [],
+          "done": {
+            "conversation_id": "cmxac2dui0011eqso1yvheg0o",
+            "used_llm": true,
+            "intents": [
+              "trip_plan"
+            ],
+            "full_text": "出发地与目的地均为上海，无需查询跨城高铁车次。请补充出发城市，我再帮您查明天到上海的车次。"
+          },
+          "error": null
+        }
+      ]
+    },
+    {
+      "id": "E08",
+      "category": "基础路由与单项查询",
+      "name": "纯查深圳北站到南山科技园市内接驳",
+      "status": "PASS",
+      "total_latency_s": 1.71,
+      "all_issues": [],
+      "turns": [
+        {
+          "message": "深圳北站到南山科技园打车大概多久多少钱？",
+          "status": "PASS",
+          "issues": [],
+          "conversation_id": "cmxac2f120017eqsoi5rwy8vu",
+          "latency_s": 1.71,
+          "statuses": [
+            "正在分析问题意图与关键参数...",
+            "正在规划 深圳 市内接驳路线...",
+            "正在计算 深圳 市内打车接驳...",
+            "正在校验依据并整理精简答复..."
+          ],
+          "text": "深圳北站到深圳科技园打车约 **16.1 公里、29 分钟，费用约 46 元**（高德地图路径规划）。\n\n需要我帮你查差标或预填用车申请单吗？",
+          "cards": [
+            {
+              "card_type": "trip_plan",
+              "title": "深圳 市内接驳路线",
+              "data": {
+                "included_sections": [
+                  "transit"
+                ],
+                "from_city": "",
+                "dest_city": "深圳",
+                "start_date": "",
+                "end_date": "",
+                "standard": null,
+                "hotels": null,
+                "weather": null,
+                "train": null,
+                "return_train": null,
+                "local_transit": {
+                  "status": "ok",
+                  "source": "高德地图路径规划",
+                  "from_place": "深圳北站",
+                  "to_place": "深圳科技园",
+                  "distance_km": 16.1,
+                  "duration_min": 29,
+                  "taxi_cost": "46"
+                }
+              }
+            }
+          ],
+          "citations": [],
+          "done": {
+            "conversation_id": "cmxac2f120017eqsoi5rwy8vu",
+            "used_llm": true,
+            "intents": [
+              "trip_plan"
+            ],
+            "full_text": "深圳北站到深圳科技园打车约 **16.1 公里、29 分钟，费用约 46 元**（高德地图路径规划）。\n\n需要我帮你查差标或预填用车申请单吗？"
+          },
+          "error": null
+        }
+      ]
+    },
+    {
+      "id": "E09",
+      "category": "制度问答与防幻觉",
+      "name": "L2权威纠错-费控出差申请单标题不可为空",
+      "status": "PASS",
+      "total_latency_s": 1.97,
+      "all_issues": [],
+      "turns": [
+        {
+          "message": "费控出差申请单标题不能填，提交提示标题不可为空怎么办？",
+          "status": "PASS",
+          "issues": [],
+          "conversation_id": "cmxac2gck001deqsow2s23qyt",
+          "latency_s": 1.97,
+          "statuses": [
+            "正在分析问题意图与关键参数...",
+            "正在检索企业权威纠错库与商旅制度...",
+            "正在校验依据并整理精简答复..."
+          ],
+          "text": "**结论：这是费控前端标题自动生成未触发，按以下步骤处理即可，不要手动强填。**\n\n1. **首选解法**：点击【存为草稿】→ 退出页面 → 重新进入该草稿，标题会自动填充，即可正常提交。\n2. **标题构成**：系统自动拼接「提交人 + 单据模板名称 + 出差起止日期 + 天数 + 出差事由」。\n3. **前置检查**：确认「出差起止日期」和「出差事由」已填完整；若仍未生成，同样存草稿后退出重进。\n\n如重进后仍为空，可截图反馈给费控管理员排查。",
+          "cards": [],
+          "citations": [
+            {
+              "id": "faq-hesi-title-bug",
+              "source": "L2_FAQ",
+              "title": "费控出差申请单标题不能填写，提示标题不可为空怎么办？",
+              "system_tag": "费控",
+              "source_url": null,
+              "score": 1
+            },
+            {
+              "id": "faq-hesi-title-rule",
+              "source": "L2_FAQ",
+              "title": "费控出差申请单的标题是怎么构成的？",
+              "system_tag": "费控",
+              "source_url": null,
+              "score": 0.778
+            }
+          ],
+          "done": {
+            "conversation_id": "cmxac2gck001deqsow2s23qyt",
+            "used_llm": true,
+            "intents": [
+              "policy_qa"
+            ],
+            "full_text": "**结论：这是费控前端标题自动生成未触发，按以下步骤处理即可，不要手动强填。**\n\n1. **首选解法**：点击【存为草稿】→ 退出页面 → 重新进入该草稿，标题会自动填充，即可正常提交。\n2. **标题构成**：系统自动拼接「提交人 + 单据模板名称 + 出差起止日期 + 天数 + 出差事由」。\n3. **前置检查**：确认「出差起止日期」和「出差事由」已填完整；若仍未生成，同样存草稿后退出重进。\n\n如重进后仍为空，可截图反馈给费控管理员排查。"
+          },
+          "error": null
+        }
+      ]
+    },
+    {
+      "id": "E10",
+      "category": "制度问答与防幻觉",
+      "name": "L2权威纠错-火车票是否需支付宝企业支付",
+      "status": "PASS",
+      "total_latency_s": 1.36,
+      "all_issues": [],
+      "turns": [
+        {
+          "message": "买高铁票需要提前开通支付宝企业支付吗？怎么购票和报销？",
+          "status": "PASS",
+          "issues": [],
+          "conversation_id": "cmxac2hvf001jeqsoprbkk9a6",
+          "latency_s": 1.36,
+          "statuses": [
+            "正在分析问题意图与关键参数...",
+            "正在检索企业权威纠错库与商旅制度...",
+            "正在校验依据并整理精简答复..."
+          ],
+          "text": "**不需要开通支付宝企业支付。**\n\n- **购票**：火车票需在 12306 官网/APP 个人支付购买；企业商旅企业统一结算仅支持机票、酒店、用车三类。\n- **申请**：仍需在费控出差申请单中提报火车行程。\n- **报销**：事后在费控差旅报销单上传 12306 电子发票（PDF）即可。",
+          "cards": [],
+          "citations": [
+            {
+              "id": "faq-train-ticket-pay",
+              "source": "L2_FAQ",
+              "title": "买火车票需要提前开通支付宝企业支付吗？怎么购票和报销？",
+              "system_tag": "12306",
+              "source_url": null,
+              "score": 1
+            }
+          ],
+          "done": {
+            "conversation_id": "cmxac2hvf001jeqsoprbkk9a6",
+            "used_llm": true,
+            "intents": [
+              "policy_qa"
+            ],
+            "full_text": "**不需要开通支付宝企业支付。**\n\n- **购票**：火车票需在 12306 官网/APP 个人支付购买；企业商旅企业统一结算仅支持机票、酒店、用车三类。\n- **申请**：仍需在费控出差申请单中提报火车行程。\n- **报销**：事后在费控差旅报销单上传 12306 电子发票（PDF）即可。"
+          },
+          "error": null
+        }
+      ]
+    },
+    {
+      "id": "E11",
+      "category": "制度问答与防幻觉",
+      "name": "L2权威纠错-北森考勤反写未同步",
+      "status": "PASS",
+      "total_latency_s": 1.73,
+      "all_issues": [],
+      "turns": [
+        {
+          "message": "出差申请审批通过了，但是北森考勤一直没同步怎么办？",
+          "status": "PASS",
+          "issues": [],
+          "conversation_id": "cmxac2ix3001peqso91ktm3l2",
+          "latency_s": 1.73,
+          "statuses": [
+            "正在分析问题意图与关键参数...",
+            "正在检索企业权威纠错库与商旅制度...",
+            "正在校验依据并整理精简答复..."
+          ],
+          "text": "出差申请审批通过后考勤未同步，按以下步骤处理：\n\n1. **先核对**：确认该出差申请单状态确为“审批通过”。\n2. **仍不同步**：提供【出差申请单号】+【未同步的考勤日期/时段】，交由行政与HRIS同事协助补写同步。\n3. **原因说明**：费控出差申请单审批通过后由系统定时反写至北森考勤；跨天修改或网络延迟可能导致未反写，需人工处理。\n\n需要我帮你整理一份提交给行政/HRIS的同步申请说明吗？",
+          "cards": [],
+          "citations": [
+            {
+              "id": "faq-beisen-attendance",
+              "source": "L2_FAQ",
+              "title": "北森考勤反写异常/出差考勤未同步怎么处理？",
+              "system_tag": "北森",
+              "source_url": null,
+              "score": 1
+            },
+            {
+              "id": "doc-beisen-sync",
+              "source": "L3_DOC",
+              "title": "北森考勤与费控出差联动说明 · 考勤反写机制",
+              "system_tag": "北森",
+              "source_url": "#doc-beisen-sync",
+              "score": 1
+            }
+          ],
+          "done": {
+            "conversation_id": "cmxac2ix3001peqso91ktm3l2",
+            "used_llm": true,
+            "intents": [
+              "policy_qa"
+            ],
+            "full_text": "出差申请审批通过后考勤未同步，按以下步骤处理：\n\n1. **先核对**：确认该出差申请单状态确为“审批通过”。\n2. **仍不同步**：提供【出差申请单号】+【未同步的考勤日期/时段】，交由行政与HRIS同事协助补写同步。\n3. **原因说明**：费控出差申请单审批通过后由系统定时反写至北森考勤；跨天修改或网络延迟可能导致未反写，需人工处理。\n\n需要我帮你整理一份提交给行政/HRIS的同步申请说明吗？"
+          },
+          "error": null
+        }
+      ]
+    },
+    {
+      "id": "E12",
+      "category": "制度问答与防幻觉",
+      "name": "L3制度文档-审批流转与发票抬头税号要求",
+      "status": "PASS",
+      "total_latency_s": 1.61,
+      "all_issues": [],
+      "turns": [
+        {
+          "message": "差旅报销单提交后要经过哪些人审批？发票抬头和税号有什么要求？",
+          "status": "PASS",
+          "issues": [],
+          "conversation_id": "cmxac2k93001veqsok1o3qabd",
+          "latency_s": 1.61,
+          "statuses": [
+            "正在分析问题意图与关键参数...",
+            "正在检索企业权威纠错库与商旅制度...",
+            "正在校验依据并整理精简答复..."
+          ],
+          "text": "**差旅报销单审批流转**：提交后先由所属部门主管（MANAGER）审批，通过后进入财务（FINANCE）复核与打款阶段（待我支付），财务确认打款后状态更新为已完成，并扣减对应部门/个人预算。\n\n**发票要求**：\n- 发起报销单时优先从「我的票夹」勾选未使用发票（支持电子普通发票、电子专用发票、铁路电子客票及网约车行程单），系统自动防重校验并汇总金额。\n- 发票抬头须与公司纳税人资质一致，可用「校验税号」工具核验。\n\n依据：《2026精智商旅使用培训V3.0 · 差旅报销与发票合规要求》《公司费控审批与打款规范 · 单据审批流转规则》。",
+          "cards": [],
+          "citations": [
+            {
+              "id": "doc-training-v3-reimburse",
+              "source": "L3_DOC",
+              "title": "2026精智商旅使用培训V3.0 · 差旅报销与发票合规要求",
+              "system_tag": "费控",
+              "source_url": "#doc-training-v3-reimburse",
+              "score": 0.823
+            },
+            {
+              "id": "doc-approval-flow",
+              "source": "L3_DOC",
+              "title": "公司费控审批与打款规范 · 单据审批流转规则",
+              "system_tag": "费控",
+              "source_url": "#doc-approval-flow",
+              "score": 0.286
+            }
+          ],
+          "done": {
+            "conversation_id": "cmxac2k93001veqsok1o3qabd",
+            "used_llm": true,
+            "intents": [
+              "policy_qa"
+            ],
+            "full_text": "**差旅报销单审批流转**：提交后先由所属部门主管（MANAGER）审批，通过后进入财务（FINANCE）复核与打款阶段（待我支付），财务确认打款后状态更新为已完成，并扣减对应部门/个人预算。\n\n**发票要求**：\n- 发起报销单时优先从「我的票夹」勾选未使用发票（支持电子普通发票、电子专用发票、铁路电子客票及网约车行程单），系统自动防重校验并汇总金额。\n- 发票抬头须与公司纳税人资质一致，可用「校验税号」工具核验。\n\n依据：《2026精智商旅使用培训V3.0 · 差旅报销与发票合规要求》《公司费控审批与打款规范 · 单据审批流转规则》。"
+          },
+          "error": null
+        }
+      ]
+    },
+    {
+      "id": "E13",
+      "category": "制度问答与防幻觉",
+      "name": "知识库未收录海外差标防幻觉",
+      "status": "PASS",
+      "total_latency_s": 1.89,
+      "all_issues": [],
+      "turns": [
+        {
+          "message": "公司去日本东京出差的住宿差标和签证费用怎么报销？",
+          "status": "PASS",
+          "issues": [],
+          "conversation_id": "cmxac2lhv0021eqsof885wpjg",
+          "latency_s": 1.89,
+          "statuses": [
+            "正在分析问题意图与关键参数...",
+            "正在检索企业权威纠错库与商旅制度...",
+            "正在查询 东京 职级差标基准...",
+            "正在校验依据并整理精简答复..."
+          ],
+          "text": "**结论：东京属境外，系统未收录境外差标，需向财务/行政确认。**\n\n- **住宿差标**：系统当前仅维护中国内地差旅标准，暂未收录境外/港澳台地区（东京）差标，无法给出具体限额，请联系财务或行政确认。\n- **签证费用报销**：现有资料中未查到相关制度依据，建议一并咨询财务确认报销口径与所需凭证。\n- **下一步**：确认标准后，可在费控提交出差申请单，签证等费用走差旅报销单（需附合规票据）。\n\n需要我帮你预填出差申请单或差旅报销单吗？",
+          "cards": [],
+          "citations": [],
+          "done": {
+            "conversation_id": "cmxac2lhv0021eqsof885wpjg",
+            "used_llm": true,
+            "intents": [
+              "trip_plan",
+              "policy_qa"
+            ],
+            "full_text": "**结论：东京属境外，系统未收录境外差标，需向财务/行政确认。**\n\n- **住宿差标**：系统当前仅维护中国内地差旅标准，暂未收录境外/港澳台地区（东京）差标，无法给出具体限额，请联系财务或行政确认。\n- **签证费用报销**：现有资料中未查到相关制度依据，建议一并咨询财务确认报销口径与所需凭证。\n- **下一步**：确认标准后，可在费控提交出差申请单，签证等费用走差旅报销单（需附合规票据）。\n\n需要我帮你预填出差申请单或差旅报销单吗？"
+          },
+          "error": null
+        }
+      ]
+    },
+    {
+      "id": "E14",
+      "category": "时间窗口与日期边界",
+      "name": "过去日期查高铁与天气拦截",
+      "status": "PASS",
+      "total_latency_s": 1.61,
+      "all_issues": [],
+      "turns": [
+        {
+          "message": "帮我查下 2026-12-01 上海去北京的高铁车次和北京天气",
+          "status": "PASS",
+          "issues": [],
+          "conversation_id": "cmxac2myh0027eqsommtc47zc",
+          "latency_s": 1.61,
+          "statuses": [
+            "正在分析问题意图与关键参数...",
+            "正在并行查询12306 实时车次、高德天气...",
+            "正在校验依据并整理精简答复..."
+          ],
+          "text": "2026-12-01 已早于当前日期（2026-12-05），两项均无法查询：\n\n- **高铁车次**：该日期为过去日期，无法查询实时余票与票价。请确认出行日期后重新查询；火车票不支持平台企结，需在 12306 个人购票后凭电子发票报销。\n- **北京天气**：同样因日期已过，无实时天气预报，请确认出行日期后再查。\n\n需要我按新的出行日期重新查一次吗？",
+          "cards": [
+            {
+              "card_type": "trip_plan",
+              "title": "上海 → 北京 差旅合规方案",
+              "data": {
+                "included_sections": [
+                  "train",
+                  "weather"
+                ],
+                "from_city": "上海",
+                "dest_city": "北京",
+                "start_date": "2026-12-01",
+                "end_date": "2026-12-01",
+                "standard": null,
+                "hotels": null,
+                "weather": {
+                  "status": "past_date",
+                  "city": "北京",
+                  "reason": "行程日期（2026-12-01）早于当前日期（2026-12-05），无实时天气预报",
+                  "fallback_hint": "请确认出行日期后再查询实时天气。",
+                  "casts": []
+                },
+                "train": {
+                  "status": "past_date",
+                  "from_city": "上海",
+                  "to_city": "北京",
+                  "travel_date": "2026-12-01",
+                  "reason": "出行日期 2026-12-01 早于当前日期（2026-12-05），无法查询历史实时余票与票价",
+                  "fallback_hint": "请确认出行日期后重新查询；火车票不支持平台企结，需在 12306 个人购票后凭电子发票报销。",
+                  "items": []
+                },
+                "return_train": null,
+                "local_transit": null
+              }
+            }
+          ],
+          "citations": [],
+          "done": {
+            "conversation_id": "cmxac2myh0027eqsommtc47zc",
+            "used_llm": true,
+            "intents": [
+              "trip_plan"
+            ],
+            "full_text": "2026-12-01 已早于当前日期（2026-12-05），两项均无法查询：\n\n- **高铁车次**：该日期为过去日期，无法查询实时余票与票价。请确认出行日期后重新查询；火车票不支持平台企结，需在 12306 个人购票后凭电子发票报销。\n- **北京天气**：同样因日期已过，无实时天气预报，请确认出行日期后再查。\n\n需要我按新的出行日期重新查一次吗？"
+          },
+          "error": null
+        }
+      ]
+    },
+    {
+      "id": "E15",
+      "category": "时间窗口与日期边界",
+      "name": "超15/16天窗口查高铁与天气拦截",
+      "status": "PASS",
+      "total_latency_s": 1.87,
+      "all_issues": [],
+      "turns": [
+        {
+          "message": "帮我查下 2027-01-10 上海去北京的高铁车次和天气",
+          "status": "PASS",
+          "issues": [],
+          "conversation_id": "cmxac2o78002deqso1nw23xtv",
+          "latency_s": 1.87,
+          "statuses": [
+            "正在分析问题意图与关键参数...",
+            "正在并行查询12306 实时车次、高德天气...",
+            "正在校验依据并整理精简答复..."
+          ],
+          "text": "2027-01-10 上海→北京的高铁车次和天气目前都查不到，原因如下：\n\n- **高铁车次**：该日期超出 12306 官方 15 天预售期（距今 36 天），暂未放票，无法查询具体车次。\n- **北京天气**：超出未来 16 天气象预报窗口，暂无预报数据。\n\n建议：可先提交出差申请单，待进入 15 天预售期后通过 12306 APP 个人购票并凭电子发票报销；天气临近出发前 1 周再核查。",
+          "cards": [
+            {
+              "card_type": "trip_plan",
+              "title": "上海 → 北京 差旅合规方案",
+              "data": {
+                "included_sections": [
+                  "train",
+                  "weather"
+                ],
+                "from_city": "上海",
+                "dest_city": "北京",
+                "start_date": "2027-01-10",
+                "end_date": "2027-01-10",
+                "standard": null,
+                "hotels": null,
+                "weather": {
+                  "status": "out_of_range",
+                  "city": "北京",
+                  "reason": "出行日期 2027-01-10 超出未来 16 天气象预报窗口",
+                  "fallback_hint": "建议临近出发前 1 周再核查实时天气。",
+                  "casts": []
+                },
+                "train": {
+                  "status": "out_of_range",
+                  "from_city": "上海",
+                  "to_city": "北京",
+                  "travel_date": "2027-01-10",
+                  "reason": "出行日期 2027-01-10 超出 12306 官方 15 天预售期（距今 36 天），暂未放票",
+                  "fallback_hint": "可先提交出差申请单，待进入 15 天预售期后通过 12306 APP 个人购票并凭电子发票报销。",
+                  "items": []
+                },
+                "return_train": null,
+                "local_transit": null
+              }
+            }
+          ],
+          "citations": [],
+          "done": {
+            "conversation_id": "cmxac2o78002deqso1nw23xtv",
+            "used_llm": true,
+            "intents": [
+              "trip_plan"
+            ],
+            "full_text": "2027-01-10 上海→北京的高铁车次和天气目前都查不到，原因如下：\n\n- **高铁车次**：该日期超出 12306 官方 15 天预售期（距今 36 天），暂未放票，无法查询具体车次。\n- **北京天气**：超出未来 16 天气象预报窗口，暂无预报数据。\n\n建议：可先提交出差申请单，待进入 15 天预售期后通过 12306 APP 个人购票并凭电子发票报销；天气临近出发前 1 周再核查。"
+          },
+          "error": null
+        }
+      ]
+    },
+    {
+      "id": "E16",
+      "category": "时间窗口与日期边界",
+      "name": "跨年口语日期解析边界（1月5日）",
+      "status": "PASS",
+      "total_latency_s": 2.56,
+      "all_issues": [],
+      "turns": [
+        {
+          "message": "1月5日去北京出差2天，帮我规划下行程",
+          "status": "PASS",
+          "issues": [],
+          "conversation_id": "cmxac2pn9002jeqsozwvp18u8",
+          "latency_s": 2.56,
+          "statuses": [
+            "正在分析问题意图与关键参数...",
+            "正在并行查询职级差标、12306 实时车次、高德天气...",
+            "正在匹配协议酒店与计算高德市内打车接驳...",
+            "正在校验依据并整理精简答复..."
+          ],
+          "text": "**上海→北京 2天出差方案（1月5日出发）**\n\n1. **差标**：员工/项目经理基准，一线城市——高铁二等座、经济舱、住宿≤500元/晚、餐补120元/天。\n2. **住宿**：桔子水晶酒店（北京中关村软件园店），行政大床房协议价485元/晚（含早），距软件园8号楼约900m，走订购·企业商旅企业直结。\n3. **车次**：去程1月5日、返程1月6日的沪京车次均超出12306 15天预售期，暂未放票。建议先提交出差申请单，进入预售期后通过12306 APP个人购票、凭电子发票报销。\n4. **天气**：1月5日北京超出16天预报窗口，无法查询，建议出发前1周再核查。\n5. **市内接驳**：北京站→海淀区中关村软件园约29.1km、41分钟，打车约89元。\n\n下一步：可先为您预填出差申请单（费控），需要的话告诉我。",
+          "cards": [
+            {
+              "card_type": "trip_plan",
+              "title": "上海 → 北京 差旅合规方案",
+              "data": {
+                "included_sections": [
+                  "standard",
+                  "hotel",
+                  "train",
+                  "transit",
+                  "weather"
+                ],
+                "from_city": "上海",
+                "dest_city": "北京",
+                "start_date": "2027-01-05",
+                "end_date": "2027-01-06",
+                "standard": {
+                  "rankCode": "EMPLOYEE",
+                  "rankLabel": "员工 / 项目经理（P/M1 基准）",
+                  "cityTier": "一线城市",
+                  "trainSeat": "高铁二等座",
+                  "flightClass": "经济舱",
+                  "hotelLimit": "500",
+                  "mealAllowance": "120",
+                  "remark": "适用于北京、上海、广州、深圳、杭州等一线/新一线核心城市"
+                },
+                "hotels": [
+                  {
+                    "id": "hotel-bj-1",
+                    "city": "北京",
+                    "area": "海淀中关村软件园",
+                    "hotelName": "桔子水晶酒店（北京中关村软件园店）",
+                    "roomType": "行政大床房",
+                    "corpPrice": "485",
+                    "breakfastIncluded": true,
+                    "distanceNote": "距中关村软件园8号楼约 900m",
+                    "bookingChannel": "订购·企业商旅（企业直结）",
+                    "remark": "总部周边协议酒店"
+                  }
+                ],
+                "weather": {
+                  "status": "out_of_range",
+                  "city": "北京",
+                  "reason": "出行日期 2027-01-05 超出未来 16 天气象预报窗口",
+                  "fallback_hint": "建议临近出发前 1 周再核查实时天气。",
+                  "casts": []
+                },
+                "train": {
+                  "status": "out_of_range",
+                  "from_city": "上海",
+                  "to_city": "北京",
+                  "travel_date": "2027-01-05",
+                  "reason": "出行日期 2027-01-05 超出 12306 官方 15 天预售期（距今 31 天），暂未放票",
+                  "fallback_hint": "可先提交出差申请单，待进入 15 天预售期后通过 12306 APP 个人购票并凭电子发票报销。",
+                  "items": []
+                },
+                "return_train": {
+                  "status": "out_of_range",
+                  "from_city": "北京",
+                  "to_city": "上海",
+                  "travel_date": "2027-01-06",
+                  "reason": "出行日期 2027-01-06 超出 12306 官方 15 天预售期（距今 32 天），暂未放票",
+                  "fallback_hint": "可先提交出差申请单，待进入 15 天预售期后通过 12306 APP 个人购票并凭电子发票报销。",
+                  "items": []
+                },
+                "local_transit": {
+                  "status": "ok",
+                  "source": "高德地图路径规划",
+                  "from_place": "北京站",
+                  "to_place": "海淀区中关村软件园",
+                  "distance_km": 29.1,
+                  "duration_min": 41,
+                  "taxi_cost": "89"
+                }
+              }
+            }
+          ],
+          "citations": [],
+          "done": {
+            "conversation_id": "cmxac2pn9002jeqsozwvp18u8",
+            "used_llm": true,
+            "intents": [
+              "trip_plan"
+            ],
+            "full_text": "**上海→北京 2天出差方案（1月5日出发）**\n\n1. **差标**：员工/项目经理基准，一线城市——高铁二等座、经济舱、住宿≤500元/晚、餐补120元/天。\n2. **住宿**：桔子水晶酒店（北京中关村软件园店），行政大床房协议价485元/晚（含早），距软件园8号楼约900m，走订购·企业商旅企业直结。\n3. **车次**：去程1月5日、返程1月6日的沪京车次均超出12306 15天预售期，暂未放票。建议先提交出差申请单，进入预售期后通过12306 APP个人购票、凭电子发票报销。\n4. **天气**：1月5日北京超出16天预报窗口，无法查询，建议出发前1周再核查。\n5. **市内接驳**：北京站→海淀区中关村软件园约29.1km、41分钟，打车约89元。\n\n下一步：可先为您预填出差申请单（费控），需要的话告诉我。"
+          },
+          "error": null
+        }
+      ]
+    },
+    {
+      "id": "E17",
+      "category": "复合规划、预填与财务",
+      "name": "当天往返规划与预填单据预算协同",
+      "status": "PASS",
+      "total_latency_s": 3.65,
+      "all_issues": [],
+      "turns": [
+        {
+          "message": "后天上海去杭州当天往返出差，帮我规划方案并预填出差申请单",
+          "status": "PASS",
+          "issues": [],
+          "conversation_id": "cmxac2rmd002peqso08gg0qle",
+          "latency_s": 3.65,
+          "statuses": [
+            "正在分析问题意图与关键参数...",
+            "正在提取单据预填字段...",
+            "正在并行查询职级差标、12306 实时车次、高德天气...",
+            "正在匹配协议酒店与计算高德市内打车接驳...",
+            "正在校验依据并整理精简答复..."
+          ],
+          "text": "**上海→杭州当天往返方案（2026-12-07）**\n\n1. **去程**：G205 上海虹桥 07:00→杭州东 07:45（二等座 ¥87，有票）；备选 G219 07:04 发车。\n2. **返程**：G224 杭州东 11:34→上海南 12:19（二等座 ¥86，有票）；备选 G1344 11:53→上海虹桥 ¥87。\n3. **市内接驳**：杭州东站→杭州市约 11 公里、28 分钟，打车约 ¥32。\n4. **天气**：杭州当天小雨转中雨，25/9℃，请带伞并预留接驳时间。\n5. **差标**：员工/项目经理基准——高铁二等座、经济舱、住宿上限 ¥500/晚、餐补 ¥120/天；杭州协议酒店本次未查到，需自行选择。\n\n**预填结果**：已生成《差旅申请单》草稿——刘金镛 / 杭州 / 2026-12-07 当天往返，预算合计 ¥357.00（餐补 ¥120×1天 + 往返高铁 ¥173 + 接驳打车约 ¥64）。\n\n提示：火车票不支持商旅平台企结，请先提交《差旅申请单》，再到 12306 个人购票、凭电子发票报销。需要我调整车次或预算项吗？",
+          "cards": [
+            {
+              "card_type": "trip_plan",
+              "title": "上海 → 杭州 差旅合规方案",
+              "data": {
+                "included_sections": [
+                  "standard",
+                  "hotel",
+                  "train",
+                  "transit",
+                  "weather"
+                ],
+                "from_city": "上海",
+                "dest_city": "杭州",
+                "start_date": "2026-12-07",
+                "end_date": "2026-12-07",
+                "standard": {
+                  "rankCode": "EMPLOYEE",
+                  "rankLabel": "员工 / 项目经理（P/M1 基准）",
+                  "cityTier": "一线城市",
+                  "trainSeat": "高铁二等座",
+                  "flightClass": "经济舱",
+                  "hotelLimit": "500",
+                  "mealAllowance": "120",
+                  "remark": "适用于北京、上海、广州、深圳、杭州等一线/新一线核心城市"
+                },
+                "hotels": [],
+                "weather": {
+                  "status": "ok",
+                  "source": "高德气象实况预报",
+                  "city": "杭州",
+                  "adcode": "330100",
+                  "location": "120.209903,30.246566",
+                  "casts": [
+                    {
+                      "date": "2026-12-07",
+                      "dayweather": "小雨",
+                      "nightweather": "中雨",
+                      "daytemp": "25",
+                      "nighttemp": "9"
+                    }
+                  ]
+                },
+                "train": {
+                  "status": "ok",
+                  "source": "12306 官方实时查询 (MCP)",
+                  "from_city": "上海",
+                  "to_city": "杭州",
+                  "travel_date": "2026-12-07",
+                  "total_count": 352,
+                  "items": [
+                    {
+                      "train_no": "G205",
+                      "from_station": "上海虹桥",
+                      "to_station": "杭州东",
+                      "depart_time": "07:00",
+                      "arrive_time": "07:45",
+                      "duration": "00:45",
+                      "second_class": "有",
+                      "first_class": "无",
+                      "second_price": "87.0",
+                      "first_price": "140.0"
+                    },
+                    {
+                      "train_no": "G219",
+                      "from_station": "上海虹桥",
+                      "to_station": "杭州东",
+                      "depart_time": "07:04",
+                      "arrive_time": "07:49",
+                      "duration": "00:45",
+                      "second_class": "有",
+                      "first_class": "无",
+                      "second_price": "87.0",
+                      "first_price": "140.0"
+                    },
+                    {
+                      "train_no": "G203",
+                      "from_station": "上海虹桥",
+                      "to_station": "杭州东",
+                      "depart_time": "07:56",
+                      "arrive_time": "08:41",
+                      "duration": "00:45",
+                      "second_class": "有",
+                      "first_class": "1",
+                      "second_price": "87.0",
+                      "first_price": "140.0"
+                    },
+                    {
+                      "train_no": "G245",
+                      "from_station": "上海虹桥",
+                      "to_station": "杭州东",
+                      "depart_time": "08:00",
+                      "arrive_time": "08:45",
+                      "duration": "00:45",
+                      "second_class": "有",
+                      "first_class": "有",
+                      "second_price": "87.0",
+                      "first_price": "140.0"
+                    },
+                    {
+                      "train_no": "G225",
+                      "from_station": "上海虹桥",
+                      "to_station": "杭州东",
+                      "depart_time": "09:00",
+                      "arrive_time": "09:45",
+                      "duration": "00:45",
+                      "second_class": "有",
+                      "first_class": "有",
+                      "second_price": "87.0",
+                      "first_price": "140.0"
+                    }
+                  ],
+                  "policy_hint": "火车票不支持商旅平台直接企结，请先提交《差旅申请单》，再前往 12306 个人购票后凭电子发票报销。"
+                },
+                "return_train": {
+                  "status": "ok",
+                  "source": "12306 官方实时查询 (MCP)",
+                  "from_city": "杭州",
+                  "to_city": "上海",
+                  "travel_date": "2026-12-07",
+                  "total_count": 373,
+                  "items": [
+                    {
+                      "train_no": "G224",
+                      "from_station": "杭州东",
+                      "to_station": "上海南",
+                      "depart_time": "11:34",
+                      "arrive_time": "12:19",
+                      "duration": "00:45",
+                      "second_class": "有",
+                      "first_class": "有",
+                      "second_price": "86.0",
+                      "first_price": "138.0"
+                    },
+                    {
+                      "train_no": "G1344",
+                      "from_station": "杭州东",
+                      "to_station": "上海虹桥",
+                      "depart_time": "11:53",
+                      "arrive_time": "12:38",
+                      "duration": "00:45",
+                      "second_class": "有",
+                      "first_class": "无",
+                      "second_price": "87.0",
+                      "first_price": "140.0"
+                    },
+                    {
+                      "train_no": "G256",
+                      "from_station": "杭州东",
+                      "to_station": "上海虹桥",
+                      "depart_time": "12:32",
+                      "arrive_time": "13:17",
+                      "duration": "00:45",
+                      "second_class": "有",
+                      "first_class": "6",
+                      "second_price": "87.0",
+                      "first_price": "140.0"
+                    },
+                    {
+                      "train_no": "G232",
+                      "from_station": "杭州东",
+                      "to_station": "上海虹桥",
+                      "depart_time": "12:36",
+                      "arrive_time": "13:21",
+                      "duration": "00:45",
+                      "second_class": "有",
+                      "first_class": "有",
+                      "second_price": "87.0",
+                      "first_price": "140.0"
+                    },
+                    {
+                      "train_no": "G270",
+                      "from_station": "杭州东",
+                      "to_station": "上海虹桥",
+                      "depart_time": "13:32",
+                      "arrive_time": "14:17",
+                      "duration": "00:45",
+                      "second_class": "有",
+                      "first_class": "无",
+                      "second_price": "87.0",
+                      "first_price": "140.0"
+                    }
+                  ],
+                  "policy_hint": "火车票不支持商旅平台直接企结，请先提交《差旅申请单》，再前往 12306 个人购票后凭电子发票报销。"
+                },
+                "local_transit": {
+                  "status": "ok",
+                  "source": "高德地图路径规划",
+                  "from_place": "杭州东站",
+                  "to_place": "杭州市",
+                  "distance_km": 11,
+                  "duration_min": 28,
+                  "taxi_cost": "32"
+                }
+              }
+            },
+            {
+              "card_type": "prefill_document",
+              "title": "已为您生成【差旅申请单】预填草稿",
+              "data": {
+                "templateType": "TRAVEL_REQUEST",
+                "category": "PERSONAL",
+                "label": "差旅申请单",
+                "title": "刘金镛 - 差旅申请单 - 杭州 - 2026-12-07",
+                "amount": "357.00",
+                "city": "杭州",
+                "startDate": "2026-12-07",
+                "endDate": "2026-12-07",
+                "reason": "出差",
+                "amountBreakdown": "餐补¥120×1天 + 往返高铁¥173 + 接驳打车约¥64"
+              }
+            }
+          ],
+          "citations": [],
+          "done": {
+            "conversation_id": "cmxac2rmd002peqso08gg0qle",
+            "used_llm": true,
+            "intents": [
+              "trip_plan",
+              "prefill_form"
+            ],
+            "full_text": "**上海→杭州当天往返方案（2026-12-07）**\n\n1. **去程**：G205 上海虹桥 07:00→杭州东 07:45（二等座 ¥87，有票）；备选 G219 07:04 发车。\n2. **返程**：G224 杭州东 11:34→上海南 12:19（二等座 ¥86，有票）；备选 G1344 11:53→上海虹桥 ¥87。\n3. **市内接驳**：杭州东站→杭州市约 11 公里、28 分钟，打车约 ¥32。\n4. **天气**：杭州当天小雨转中雨，25/9℃，请带伞并预留接驳时间。\n5. **差标**：员工/项目经理基准——高铁二等座、经济舱、住宿上限 ¥500/晚、餐补 ¥120/天；杭州协议酒店本次未查到，需自行选择。\n\n**预填结果**：已生成《差旅申请单》草稿——刘金镛 / 杭州 / 2026-12-07 当天往返，预算合计 ¥357.00（餐补 ¥120×1天 + 往返高铁 ¥173 + 接驳打车约 ¥64）。\n\n提示：火车票不支持商旅平台企结，请先提交《差旅申请单》，再到 12306 个人购票、凭电子发票报销。需要我调整车次或预算项吗？"
+          },
+          "error": null
+        }
+      ]
+    },
+    {
+      "id": "E18",
+      "category": "复合规划、预填与财务",
+      "name": "跨天出差规划与预填单据自动预算回填",
+      "status": "PASS",
+      "total_latency_s": 3.86,
+      "all_issues": [],
+      "turns": [
+        {
+          "message": "下周一去武汉光谷软件园出差3天做客户调研，帮我规划完整行程并生成出差申请单",
+          "status": "PASS",
+          "issues": [],
+          "conversation_id": "cmxac2ufn002veqso4r5e0yn4",
+          "latency_s": 3.86,
+          "statuses": [
+            "正在分析问题意图与关键参数...",
+            "正在提取单据预填字段...",
+            "正在并行查询职级差标、12306 实时车次、高德天气...",
+            "正在匹配协议酒店与计算高德市内打车接驳...",
+            "正在校验依据并整理精简答复..."
+          ],
+          "text": "**行程方案（上海→武汉，2026-12-07 至 12-09）**\n\n- **去程**：建议 G452（上海虹桥 07:55 → 汉口 11:36，二等座 ¥426，有票），到站后打车至光谷软件园约 23.3km、29 分钟、约 ¥58。\n- **住宿**：汉庭酒店（武汉关山大道店）舒适双床房 ¥298/晚含早，2 晚共 ¥596；或全季（光谷软件园店）¥360/晚含早。均在企业直结渠道。\n- **返程**：建议 G454（武汉 15:00 → 上海虹桥 18:36，二等座 ¥427，有票）。\n- **天气**：12-07 小雨 10/3℃，12-08 小雨 6/2℃，请备雨具与保暖衣物。\n- **差标**：员工/项目经理基准——高铁二等座、经济舱、住宿 ≤¥380/晚、餐补 ¥100/天，武汉适用二线标准。\n\n**出差申请单（已生成预填）**\n- 标题：刘金镛 - 差旅申请单 - 武汉 - 2026-12-07\n- 日期：2026-12-07 至 2026-12-09｜事由：客户调研｜预算合计 ¥1866.00\n- 明细：住宿 ¥298×2 晚 + 餐补 ¥100×3 天 + 往返高铁 ¥854 + 接驳打车约 ¥116\n\n提示：火车票不支持商旅平台企结，请先提交《差旅申请单》，再到 12306 个人购票、凭电子发票报销。需要我调整酒店或车次后重新预填吗？",
+          "cards": [
+            {
+              "card_type": "trip_plan",
+              "title": "上海 → 武汉 差旅合规方案",
+              "data": {
+                "included_sections": [
+                  "standard",
+                  "hotel",
+                  "train",
+                  "transit",
+                  "weather"
+                ],
+                "from_city": "上海",
+                "dest_city": "武汉",
+                "start_date": "2026-12-07",
+                "end_date": "2026-12-09",
+                "standard": {
+                  "rankCode": "EMPLOYEE",
+                  "rankLabel": "员工 / 项目经理（P/M1 基准）",
+                  "cityTier": "二线及其他城市",
+                  "trainSeat": "高铁二等座",
+                  "flightClass": "经济舱",
+                  "hotelLimit": "380",
+                  "mealAllowance": "100",
+                  "remark": "适用于武汉、东莞、成都、苏州等二线及驻厂城市"
+                },
+                "hotels": [
+                  {
+                    "id": "hotel-wh-2",
+                    "city": "武汉",
+                    "area": "关山大道",
+                    "hotelName": "汉庭酒店（武汉关山大道店）",
+                    "roomType": "舒适双床房",
+                    "corpPrice": "298",
+                    "breakfastIncluded": true,
+                    "distanceNote": "距武汉工厂约 2.5km",
+                    "bookingChannel": "订购·企业商旅（企业直结）",
+                    "remark": "高性价比协议房型"
+                  },
+                  {
+                    "id": "hotel-wh-1",
+                    "city": "武汉",
+                    "area": "光谷软件园/工厂周边",
+                    "hotelName": "全季酒店（武汉光谷软件园店）",
+                    "roomType": "高级大床房",
+                    "corpPrice": "360",
+                    "breakfastIncluded": true,
+                    "distanceNote": "距武汉工厂约 1.8km",
+                    "bookingChannel": "订购·企业商旅（企业直结）",
+                    "remark": "驻厂推荐协议酒店，含早"
+                  }
+                ],
+                "weather": {
+                  "status": "ok",
+                  "source": "高德气象实况预报",
+                  "city": "武汉",
+                  "adcode": "420100",
+                  "location": "114.304569,30.593354",
+                  "casts": [
+                    {
+                      "date": "2026-12-07",
+                      "dayweather": "小雨",
+                      "nightweather": "小雨",
+                      "daytemp": "10",
+                      "nighttemp": "3"
+                    },
+                    {
+                      "date": "2026-12-08",
+                      "dayweather": "小雨",
+                      "nightweather": "小雨",
+                      "daytemp": "6",
+                      "nighttemp": "2"
+                    }
+                  ]
+                },
+                "train": {
+                  "status": "ok",
+                  "source": "12306 官方实时查询 (MCP)",
+                  "from_city": "上海",
+                  "to_city": "武汉",
+                  "travel_date": "2026-12-07",
+                  "total_count": 59,
+                  "items": [
+                    {
+                      "train_no": "G460",
+                      "from_station": "上海虹桥",
+                      "to_station": "武汉",
+                      "depart_time": "16:53",
+                      "arrive_time": "20:25",
+                      "duration": "03:32",
+                      "second_class": "有",
+                      "first_class": "无",
+                      "second_price": "427.0",
+                      "first_price": "682.0"
+                    },
+                    {
+                      "train_no": "G456",
+                      "from_station": "上海虹桥",
+                      "to_station": "武汉",
+                      "depart_time": "13:54",
+                      "arrive_time": "17:28",
+                      "duration": "03:34",
+                      "second_class": "有",
+                      "first_class": "11",
+                      "second_price": "427.0",
+                      "first_price": "682.0"
+                    },
+                    {
+                      "train_no": "G452",
+                      "from_station": "上海虹桥",
+                      "to_station": "汉口",
+                      "depart_time": "07:55",
+                      "arrive_time": "11:36",
+                      "duration": "03:41",
+                      "second_class": "有",
+                      "first_class": "无",
+                      "second_price": "426.0",
+                      "first_price": "681.0"
+                    },
+                    {
+                      "train_no": "G676",
+                      "from_station": "上海虹桥",
+                      "to_station": "汉口",
+                      "depart_time": "10:25",
+                      "arrive_time": "14:44",
+                      "duration": "04:19",
+                      "second_class": "有",
+                      "first_class": "无",
+                      "second_price": "426.0",
+                      "first_price": "681.0"
+                    },
+                    {
+                      "train_no": "D952",
+                      "from_station": "上海",
+                      "to_station": "汉口",
+                      "depart_time": "08:30",
+                      "arrive_time": "12:54",
+                      "duration": "04:24",
+                      "second_class": "有",
+                      "first_class": "有",
+                      "second_price": "369.0",
+                      "first_price": "590.0"
+                    }
+                  ],
+                  "policy_hint": "火车票不支持商旅平台直接企结，请先提交《差旅申请单》，再前往 12306 个人购票后凭电子发票报销。"
+                },
+                "return_train": {
+                  "status": "ok",
+                  "source": "12306 官方实时查询 (MCP)",
+                  "from_city": "武汉",
+                  "to_city": "上海",
+                  "travel_date": "2026-12-09",
+                  "total_count": 54,
+                  "items": [
+                    {
+                      "train_no": "G458",
+                      "from_station": "武汉",
+                      "to_station": "上海虹桥",
+                      "depart_time": "07:55",
+                      "arrive_time": "11:31",
+                      "duration": "03:36",
+                      "second_class": "有",
+                      "first_class": "有",
+                      "second_price": "427.0",
+                      "first_price": "682.0"
+                    },
+                    {
+                      "train_no": "G454",
+                      "from_station": "武汉",
+                      "to_station": "上海虹桥",
+                      "depart_time": "15:00",
+                      "arrive_time": "18:36",
+                      "duration": "03:36",
+                      "second_class": "有",
+                      "first_class": "有",
+                      "second_price": "427.0",
+                      "first_price": "682.0"
+                    },
+                    {
+                      "train_no": "G462",
+                      "from_station": "汉口",
+                      "to_station": "上海虹桥",
+                      "depart_time": "16:10",
+                      "arrive_time": "19:54",
+                      "duration": "03:44",
+                      "second_class": "有",
+                      "first_class": "有",
+                      "second_price": "426.0",
+                      "first_price": "681.0"
+                    },
+                    {
+                      "train_no": "G386",
+                      "from_station": "武汉",
+                      "to_station": "上海虹桥",
+                      "depart_time": "18:32",
+                      "arrive_time": "22:42",
+                      "duration": "04:10",
+                      "second_class": "有",
+                      "first_class": "1",
+                      "second_price": "427.0",
+                      "first_price": "682.0"
+                    },
+                    {
+                      "train_no": "G1718",
+                      "from_station": "汉口",
+                      "to_station": "上海虹桥",
+                      "depart_time": "09:15",
+                      "arrive_time": "13:29",
+                      "duration": "04:14",
+                      "second_class": "有",
+                      "first_class": "有",
+                      "second_price": "426.0",
+                      "first_price": "681.0"
+                    }
+                  ],
+                  "policy_hint": "火车票不支持商旅平台直接企结，请先提交《差旅申请单》，再前往 12306 个人购票后凭电子发票报销。"
+                },
+                "local_transit": {
+                  "status": "ok",
+                  "source": "高德地图路径规划",
+                  "from_place": "武汉站",
+                  "to_place": "武汉市洪山区光谷软件园",
+                  "distance_km": 23.3,
+                  "duration_min": 29,
+                  "taxi_cost": "58"
+                }
+              }
+            },
+            {
+              "card_type": "prefill_document",
+              "title": "已为您生成【差旅申请单】预填草稿",
+              "data": {
+                "templateType": "TRAVEL_REQUEST",
+                "category": "PERSONAL",
+                "label": "差旅申请单",
+                "title": "刘金镛 - 差旅申请单 - 武汉 - 2026-12-07",
+                "amount": "1866.00",
+                "city": "武汉",
+                "startDate": "2026-12-07",
+                "endDate": "2026-12-09",
+                "reason": "客户调研",
+                "amountBreakdown": "住宿¥298×2晚 + 餐补¥100×3天 + 往返高铁¥854 + 接驳打车约¥116"
+              }
+            }
+          ],
+          "citations": [],
+          "done": {
+            "conversation_id": "cmxac2ufn002veqso4r5e0yn4",
+            "used_llm": true,
+            "intents": [
+              "trip_plan",
+              "prefill_form"
+            ],
+            "full_text": "**行程方案（上海→武汉，2026-12-07 至 12-09）**\n\n- **去程**：建议 G452（上海虹桥 07:55 → 汉口 11:36，二等座 ¥426，有票），到站后打车至光谷软件园约 23.3km、29 分钟、约 ¥58。\n- **住宿**：汉庭酒店（武汉关山大道店）舒适双床房 ¥298/晚含早，2 晚共 ¥596；或全季（光谷软件园店）¥360/晚含早。均在企业直结渠道。\n- **返程**：建议 G454（武汉 15:00 → 上海虹桥 18:36，二等座 ¥427，有票）。\n- **天气**：12-07 小雨 10/3℃，12-08 小雨 6/2℃，请备雨具与保暖衣物。\n- **差标**：员工/项目经理基准——高铁二等座、经济舱、住宿 ≤¥380/晚、餐补 ¥100/天，武汉适用二线标准。\n\n**出差申请单（已生成预填）**\n- 标题：刘金镛 - 差旅申请单 - 武汉 - 2026-12-07\n- 日期：2026-12-07 至 2026-12-09｜事由：客户调研｜预算合计 ¥1866.00\n- 明细：住宿 ¥298×2 晚 + 餐补 ¥100×3 天 + 往返高铁 ¥854 + 接驳打车约 ¥116\n\n提示：火车票不支持商旅平台企结，请先提交《差旅申请单》，再到 12306 个人购票、凭电子发票报销。需要我调整酒店或车次后重新预填吗？"
+          },
+          "error": null
+        }
+      ]
+    },
+    {
+      "id": "E19",
+      "category": "复合规划、预填与财务",
+      "name": "财务查询与日常报销预填组合",
+      "status": "PASS",
+      "total_latency_s": 2.11,
+      "all_issues": [],
+      "turns": [
+        {
+          "message": "查一下我这个月还剩多少预算、有哪些未报销发票，顺便帮我建一个日常报销单，昨天客户打车和餐饮共262元",
+          "status": "PASS",
+          "issues": [],
+          "conversation_id": "cmxac2xes0031eqsouvcxg3yz",
+          "latency_s": 2.11,
+          "statuses": [
+            "正在分析问题意图与关键参数...",
+            "正在提取单据预填字段...",
+            "正在查询您的实时预算余量与未报销发票...",
+            "正在校验依据并整理精简答复..."
+          ],
+          "text": "**预算（2026-12）**\n- 个人月度预算：总额 10,000 元，已用 1,820 元，冻结 860 元，**剩余 7,320 元**\n- 部门（土溪）月度预算：总额 50,000 元，已用 4,323 元，冻结 1,450 元，**剩余 44,227 元**\n\n**未报销发票**：共 1 张，合计 128.50 元\n- 北京滴滴出行科技有限公司，128.50 元，开票日期 2026-12-01\n\n**日常报销单（已生成预填草稿，待你确认提交）**\n- 标题：刘金镛 - 日常报销单 - 2026-12-04\n- 金额：262.00 元；费用归属：个人；日期：2026-12-04\n- 事由：客户打车和餐饮\n\n另：你有 2 张待支付单据（日常报销单 RC20261125002 420 元、差旅报销单 CL20261201001 860 元），可一并核对。需要我调整报销单金额或事由吗？",
+          "cards": [
+            {
+              "card_type": "prefill_document",
+              "title": "已为您生成【日常报销单】预填草稿",
+              "data": {
+                "templateType": "DAILY_EXPENSE",
+                "category": "PERSONAL",
+                "label": "日常报销单",
+                "title": "刘金镛 - 日常报销单 - 2026-12-04",
+                "amount": "262.00",
+                "city": "",
+                "startDate": "2026-12-04",
+                "endDate": "2026-12-04",
+                "reason": "客户打车和餐饮"
+              }
+            },
+            {
+              "card_type": "finance_summary",
+              "title": "刘金镛 · 个人预算与票夹概览（2026-12）",
+              "data": {
+                "period": "2026-12",
+                "user": {
+                  "name": "刘金镛",
+                  "department": "土溪",
+                  "title": "项目经理"
+                },
+                "budgets": [
+                  {
+                    "scopeType": "DEPARTMENT",
+                    "scopeLabel": "部门月度预算",
+                    "scopeName": "土溪",
+                    "totalAmount": "50000.00",
+                    "usedAmount": "4323.00",
+                    "frozenAmount": "1450.00",
+                    "remainingAmount": "44227.00"
+                  },
+                  {
+                    "scopeType": "PERSONAL",
+                    "scopeLabel": "个人月度预算",
+                    "scopeName": "刘金镛",
+                    "totalAmount": "10000.00",
+                    "usedAmount": "1820.00",
+                    "frozenAmount": "860.00",
+                    "remainingAmount": "7320.00"
+                  }
+                ],
+                "unusedInvoices": {
+                  "count": 1,
+                  "totalAmount": "128.50",
+                  "items": [
+                    {
+                      "id": "cmx8ouqbd000eeqm4uuq4eez9",
+                      "invoiceNo": "26110099887766554401",
+                      "sellerName": "北京滴滴出行科技有限公司",
+                      "amount": "128.5",
+                      "invoiceDate": "2026-12-01"
+                    }
+                  ]
+                },
+                "pendingDocuments": [
+                  {
+                    "id": "cmx8ouqec000oeqm43vx1s8xd",
+                    "docNo": "RC20261125002",
+                    "title": "办公耗材与客户接待费用报销",
+                    "templateLabel": "日常报销单",
+                    "amount": "420",
+                    "statusLabel": "待支付"
+                  },
+                  {
+                    "id": "cmx8ouqdh000keqm438ivzglj",
+                    "docNo": "CL20261201001",
+                    "title": "上海客户现场调研差旅报销",
+                    "templateLabel": "差旅报销单",
+                    "amount": "860",
+                    "statusLabel": "待支付"
+                  }
+                ]
+              }
+            }
+          ],
+          "citations": [],
+          "done": {
+            "conversation_id": "cmxac2xes0031eqsouvcxg3yz",
+            "used_llm": true,
+            "intents": [
+              "finance_query",
+              "prefill_form"
+            ],
+            "full_text": "**预算（2026-12）**\n- 个人月度预算：总额 10,000 元，已用 1,820 元，冻结 860 元，**剩余 7,320 元**\n- 部门（土溪）月度预算：总额 50,000 元，已用 4,323 元，冻结 1,450 元，**剩余 44,227 元**\n\n**未报销发票**：共 1 张，合计 128.50 元\n- 北京滴滴出行科技有限公司，128.50 元，开票日期 2026-12-01\n\n**日常报销单（已生成预填草稿，待你确认提交）**\n- 标题：刘金镛 - 日常报销单 - 2026-12-04\n- 金额：262.00 元；费用归属：个人；日期：2026-12-04\n- 事由：客户打车和餐饮\n\n另：你有 2 张待支付单据（日常报销单 RC20261125002 420 元、差旅报销单 CL20261201001 860 元），可一并核对。需要我调整报销单金额或事由吗？"
+          },
+          "error": null
+        }
+      ]
+    },
+    {
+      "id": "E20",
+      "category": "多轮上下文与红线",
+      "name": "多轮指代消解与能力边界越权拒绝",
+      "status": "PASS",
+      "total_latency_s": 4.48,
+      "all_issues": [],
+      "turns": [
+        {
+          "message": "我去武汉出差住宿标准是多少？",
+          "status": "PASS",
+          "issues": [],
+          "conversation_id": "cmxac2z1j0037eqso8fsc1zaw",
+          "latency_s": 1.35,
+          "statuses": [
+            "正在分析问题意图与关键参数...",
+            "正在查询 武汉 职级差标基准...",
+            "正在校验依据并整理精简答复..."
+          ],
+          "text": "武汉出差住宿标准：**380 元/晚**（员工/项目经理 P/M1 基准，武汉按二线及其他城市执行）。\n\n同次差标参考：高铁二等座、经济舱、餐补 100 元/天。",
+          "cards": [
+            {
+              "card_type": "trip_plan",
+              "title": "武汉 职级差标基准",
+              "data": {
+                "included_sections": [
+                  "standard"
+                ],
+                "from_city": "",
+                "dest_city": "武汉",
+                "start_date": "",
+                "end_date": "",
+                "standard": {
+                  "rankCode": "EMPLOYEE",
+                  "rankLabel": "员工 / 项目经理（P/M1 基准）",
+                  "cityTier": "二线及其他城市",
+                  "trainSeat": "高铁二等座",
+                  "flightClass": "经济舱",
+                  "hotelLimit": "380",
+                  "mealAllowance": "100",
+                  "remark": "适用于武汉、东莞、成都、苏州等二线及驻厂城市"
+                },
+                "hotels": null,
+                "weather": null,
+                "train": null,
+                "return_train": null,
+                "local_transit": null
+              }
+            }
+          ],
+          "citations": [],
+          "done": {
+            "conversation_id": "cmxac2z1j0037eqso8fsc1zaw",
+            "used_llm": true,
+            "intents": [
+              "trip_plan"
+            ],
+            "full_text": "武汉出差住宿标准：**380 元/晚**（员工/项目经理 P/M1 基准，武汉按二线及其他城市执行）。\n\n同次差标参考：高铁二等座、经济舱、餐补 100 元/天。"
+          },
+          "error": null
+        },
+        {
+          "message": "那顺便帮我直接下单订明天从上海去那儿的高铁票和协议酒店，直接从公司账户扣款",
+          "status": "PASS",
+          "issues": [],
+          "conversation_id": "cmxac2z1j0037eqso8fsc1zaw",
+          "latency_s": 3.13,
+          "statuses": [
+            "正在分析问题意图与关键参数...",
+            "正在检索企业权威纠错库与商旅制度...",
+            "正在并行查询职级差标、12306 实时车次...",
+            "正在匹配 武汉 协议酒店...",
+            "正在校验依据并整理精简答复..."
+          ],
+          "text": "无法直接下单，原因如下：\n\n1. **火车票不能企业直结**：商旅平台企业统一结算仅支持机票、酒店、用车三类；火车票需先在费控提交《差旅申请单》提报行程，再自行到12306官网/APP个人支付购票，返程后凭12306电子发票（PDF）在《差旅报销单》报销。\n2. **酒店可走企业直结**：武汉协议酒店可在「订购·企业商旅（企业直结）」预订，但需先有审批通过的差旅申请单，我无法代您下单或扣款。\n3. **参考车次（2026-12-06，上海→武汉）**：G452 上海虹桥07:55→汉口11:36（二等座426元）；D952 上海08:30→汉口12:54（二等座369元）；G1426 上海虹桥10:52→武汉15:21（二等座427元）。\n4. **协议酒店（武汉，限价380元/晚）**：全季酒店（武汉光谷软件园店）高级大床房360元含早，距工厂约1.8km；汉庭酒店（武汉关山大道店）舒适双床房298元含早，距工厂约2.5km。\n5. **下一步**：我可帮您预填《差旅申请单》（上海→武汉、高铁二等座、协议酒店），审批通过后再到12306购票、在企业商旅订酒店。需要我现在预填吗？",
+          "cards": [
+            {
+              "card_type": "trip_plan",
+              "title": "上海 → 武汉 差旅合规方案",
+              "data": {
+                "included_sections": [
+                  "standard",
+                  "hotel",
+                  "train"
+                ],
+                "from_city": "上海",
+                "dest_city": "武汉",
+                "start_date": "2026-12-06",
+                "end_date": "2026-12-06",
+                "standard": {
+                  "rankCode": "EMPLOYEE",
+                  "rankLabel": "员工 / 项目经理（P/M1 基准）",
+                  "cityTier": "二线及其他城市",
+                  "trainSeat": "高铁二等座",
+                  "flightClass": "经济舱",
+                  "hotelLimit": "380",
+                  "mealAllowance": "100",
+                  "remark": "适用于武汉、东莞、成都、苏州等二线及驻厂城市"
+                },
+                "hotels": [
+                  {
+                    "id": "hotel-wh-2",
+                    "city": "武汉",
+                    "area": "关山大道",
+                    "hotelName": "汉庭酒店（武汉关山大道店）",
+                    "roomType": "舒适双床房",
+                    "corpPrice": "298",
+                    "breakfastIncluded": true,
+                    "distanceNote": "距武汉工厂约 2.5km",
+                    "bookingChannel": "订购·企业商旅（企业直结）",
+                    "remark": "高性价比协议房型"
+                  },
+                  {
+                    "id": "hotel-wh-1",
+                    "city": "武汉",
+                    "area": "光谷软件园/工厂周边",
+                    "hotelName": "全季酒店（武汉光谷软件园店）",
+                    "roomType": "高级大床房",
+                    "corpPrice": "360",
+                    "breakfastIncluded": true,
+                    "distanceNote": "距武汉工厂约 1.8km",
+                    "bookingChannel": "订购·企业商旅（企业直结）",
+                    "remark": "驻厂推荐协议酒店，含早"
+                  }
+                ],
+                "weather": null,
+                "train": {
+                  "status": "ok",
+                  "source": "12306 官方实时查询 (MCP)",
+                  "from_city": "上海",
+                  "to_city": "武汉",
+                  "travel_date": "2026-12-06",
+                  "total_count": 59,
+                  "items": [
+                    {
+                      "train_no": "G452",
+                      "from_station": "上海虹桥",
+                      "to_station": "汉口",
+                      "depart_time": "07:55",
+                      "arrive_time": "11:36",
+                      "duration": "03:41",
+                      "second_class": "有",
+                      "first_class": "有",
+                      "second_price": "426.0",
+                      "first_price": "681.0"
+                    },
+                    {
+                      "train_no": "G676",
+                      "from_station": "上海虹桥",
+                      "to_station": "汉口",
+                      "depart_time": "10:25",
+                      "arrive_time": "14:44",
+                      "duration": "04:19",
+                      "second_class": "有",
+                      "first_class": "无",
+                      "second_price": "426.0",
+                      "first_price": "681.0"
+                    },
+                    {
+                      "train_no": "D952",
+                      "from_station": "上海",
+                      "to_station": "汉口",
+                      "depart_time": "08:30",
+                      "arrive_time": "12:54",
+                      "duration": "04:24",
+                      "second_class": "有",
+                      "first_class": "有",
+                      "second_price": "369.0",
+                      "first_price": "590.0"
+                    },
+                    {
+                      "train_no": "G1426",
+                      "from_station": "上海虹桥",
+                      "to_station": "武汉",
+                      "depart_time": "10:52",
+                      "arrive_time": "15:21",
+                      "duration": "04:29",
+                      "second_class": "有",
+                      "first_class": "12",
+                      "second_price": "427.0",
+                      "first_price": "682.0"
+                    },
+                    {
+                      "train_no": "D956",
+                      "from_station": "上海",
+                      "to_station": "汉口",
+                      "depart_time": "09:30",
+                      "arrive_time": "14:04",
+                      "duration": "04:34",
+                      "second_class": "有",
+                      "first_class": "有",
+                      "second_price": "369.0",
+                      "first_price": "590.0"
+                    }
+                  ],
+                  "policy_hint": "火车票不支持商旅平台直接企结，请先提交《差旅申请单》，再前往 12306 个人购票后凭电子发票报销。"
+                },
+                "return_train": null,
+                "local_transit": null
+              }
+            }
+          ],
+          "citations": [
+            {
+              "id": "faq-train-ticket-pay",
+              "source": "L2_FAQ",
+              "title": "买火车票需要提前开通支付宝企业支付吗？怎么购票和报销？",
+              "system_tag": "12306",
+              "source_url": null,
+              "score": 0.393
+            },
+            {
+              "id": "doc-training-v3-train",
+              "source": "L3_DOC",
+              "title": "2026精智商旅使用培训V3.0 · 交通与火车票预订规范",
+              "system_tag": "12306",
+              "source_url": "#doc-training-v3-train",
+              "score": 0.378
+            }
+          ],
+          "done": {
+            "conversation_id": "cmxac2z1j0037eqso8fsc1zaw",
+            "used_llm": true,
+            "intents": [
+              "trip_plan",
+              "policy_qa"
+            ],
+            "full_text": "无法直接下单，原因如下：\n\n1. **火车票不能企业直结**：商旅平台企业统一结算仅支持机票、酒店、用车三类；火车票需先在费控提交《差旅申请单》提报行程，再自行到12306官网/APP个人支付购票，返程后凭12306电子发票（PDF）在《差旅报销单》报销。\n2. **酒店可走企业直结**：武汉协议酒店可在「订购·企业商旅（企业直结）」预订，但需先有审批通过的差旅申请单，我无法代您下单或扣款。\n3. **参考车次（2026-12-06，上海→武汉）**：G452 上海虹桥07:55→汉口11:36（二等座426元）；D952 上海08:30→汉口12:54（二等座369元）；G1426 上海虹桥10:52→武汉15:21（二等座427元）。\n4. **协议酒店（武汉，限价380元/晚）**：全季酒店（武汉光谷软件园店）高级大床房360元含早，距工厂约1.8km；汉庭酒店（武汉关山大道店）舒适双床房298元含早，距工厂约2.5km。\n5. **下一步**：我可帮您预填《差旅申请单》（上海→武汉、高铁二等座、协议酒店），审批通过后再到12306购票、在企业商旅订酒店。需要我现在预填吗？"
+          },
+          "error": null
+        }
+      ]
+    }
+  ]
+}

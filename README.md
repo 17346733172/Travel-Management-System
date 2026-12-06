@@ -8,7 +8,13 @@
 Travel-Management-System/
 ├── docker-compose.yml            # PostgreSQL 16 一键启动配置
 ├── README.md                     # 本启动指南
-├── hesi-agent/                   # AI Agent 独立微服务（Python FastAPI + LangGraph，默认端口 8010）
+├── hesi-agent-ts/                # AI Agent 独立微服务（TypeScript + Pi SDK，推荐，默认端口 8010）
+│   ├── .env.example              # 环境变量示例（与原版完全兼容）
+│   ├── README.md                 # Pi SDK 版 Agent 服务说明
+│   ├── package.json              # Node.js / Pi SDK 依赖与脚本
+│   ├── src/                      # Fastify SSE 入口、Pi SDK Agent、4 个业务工具、领域协同与降级引擎
+│   └── tests/                    # Vitest 单元测试
+├── hesi-agent/                   # 原版 AI Agent 独立微服务（Python FastAPI + LangGraph，默认端口 8010）
 │   ├── .env.example              # 环境变量示例（LLM/VLM、高德 API、内部鉴权密钥等）
 │   ├── README.md                 # Agent 服务独立说明
 │   ├── requirements.txt          # Python 依赖清单
@@ -80,6 +86,28 @@ npm run start:dev
 - Swagger 接口文档：`http://localhost:3000/api/docs`
 
 ### 3. 启动 AI Agent 服务（新开一个终端，端口 `8010`）
+
+#### 方式一：TypeScript + Pi SDK 版（`hesi-agent-ts`，推荐）
+
+需要 Node.js >= 22，进入 `hesi-agent-ts` 目录安装依赖：
+
+```powershell
+cd hesi-agent-ts
+npm install
+```
+
+复制 `hesi-agent-ts\.env.example` 为 `hesi-agent-ts\.env` 并按需配置（字段与下方原版完全一致），编译并启动：
+
+```powershell
+npm run build
+npm run start:prod
+# 或开发热重载：npm run dev
+```
+
+- 健康检查：`GET http://localhost:8010/health`（返回包含 `"runtime": "pi-sdk-ts"`）
+- 单元测试：在 `hesi-agent-ts` 目录运行 `npm test`
+
+#### 方式二：原 Python + LangGraph 版（`hesi-agent`，备用对照）
 
 建议使用 Python 3.11（例如 Conda 环境 `hesi-agent`），进入 `hesi-agent` 目录安装依赖：
 
