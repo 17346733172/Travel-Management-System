@@ -6,13 +6,13 @@
 
 ```powershell
 conda activate hesi-agent
-cd D:\HS\hesi-agent
+cd hesi-agent
 pip install -r requirements.txt
 ```
 
 ## 2. 配置大模型与外部工具 Key
 
-编辑 `D:\HS\hesi-agent\.env`：
+复制 `.env.example` 为 `.env` 并编辑 `hesi-agent/.env`：
 - `LLM_API_KEY` / `LLM_BASE_URL` / `LLM_MODEL`：支持任何 OpenAI 兼容接口（如 DeepSeek、阿里云百炼 Qwen 等）
 - `VLM_API_KEY` / `VLM_BASE_URL` / `VLM_MODEL`：可选，用于解析用户上传的报错截图
 - `AMAP_API_KEY`：可选，高德 Web 服务 Key（用于实时天气与地理查询）

@@ -12,13 +12,13 @@
 ## 2. 环境准备与启动（Node.js >= 22）
 
 ```powershell
-cd D:\HS\hesi-agent-ts
+cd hesi-agent-ts
 npm install
 ```
 
 复制 `.env.example` 为 `.env` 并按需配置（与原 `hesi-agent/.env` 环境变量完全一致）：
 - `PORT`：默认 `8010`
-- `HESI_API_BASE_URL`：业务后端接口基地址（如 `http://localhost:3001/api`）
+- `HESI_API_BASE_URL`：业务后端接口基地址（默认与 `hesi-api` 保持一致：`http://localhost:3000/api`）
 - `AGENT_INTERNAL_SECRET`：内部鉴权密钥（须与 `hesi-api/.env` 一致）
 - `LLM_API_KEY` / `LLM_BASE_URL` / `LLM_MODEL`：OpenAI 兼容大模型配置（如 DeepSeek、阿里云百炼 Qwen）
 - `VLM_API_KEY` / `VLM_BASE_URL` / `VLM_MODEL`：可选，用于前置识别报错截图
@@ -40,6 +40,6 @@ npm run start:prod
 # 运行 Vitest 单元测试
 npm test
 
-# 运行 20 题全链路黑盒测评（需先启动 hesi-api 与本服务）
-conda run -n hesi-agent python -c "import sys, asyncio; from pathlib import Path; sys.path.insert(0, r'D:\HS\hesi-agent\eval'); import run_eval; run_eval.DEFAULT_REPORT = Path(r'D:\HS\hesi-agent-ts\eval_report_pi.md'); run_eval.DEFAULT_RESULTS = Path(r'D:\HS\hesi-agent-ts\eval_results_pi.json'); sys.argv = ['run_eval.py', '--api-base', 'http://localhost:3001/api', '--agent-base', 'http://localhost:8010']; asyncio.run(run_eval.main())"
+# 运行 20 题全链路黑盒测评（在仓库根目录执行，需先启动 hesi-api 与本服务）
+conda run -n hesi-agent python -c "import sys, asyncio; from pathlib import Path; sys.path.insert(0, 'hesi-agent/eval'); import run_eval; run_eval.DEFAULT_REPORT = Path('hesi-agent-ts/eval_report_pi.md'); run_eval.DEFAULT_RESULTS = Path('hesi-agent-ts/eval_results_pi.json'); sys.argv = ['run_eval.py', '--api-base', 'http://localhost:3000/api', '--agent-base', 'http://localhost:8010']; asyncio.run(run_eval.main())"
 ```
